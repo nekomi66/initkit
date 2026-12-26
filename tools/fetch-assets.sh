@@ -26,8 +26,12 @@ IMAGES=("assets/author-96.jpg" "assets/author.jpg" "assets/ui-dashboard.webp" "a
 mkdir -p "$ROOT/downloads" "$ROOT/assets"
 
 for f in "${FILES[@]}"; do
-  printf '  ↓ %s\n' "$f"
-  curl -fsSL --retry 3 "$BASE/$f" -o "$ROOT/$f"
+  if [ ! -f "$ROOT/$f" ]; then
+    printf '  ↓ %s\n' "$f"
+    curl -fsSL --retry 3 "$BASE/$f" -o "$ROOT/$f"
+  else
+    printf '  ✓ 保留本地文件 %s\n' "$f"
+  fi
 done
 
 for f in "${IMAGES[@]}"; do
