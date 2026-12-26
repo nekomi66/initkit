@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>InitKit — DirtyInit 融合控制台</title>
+<meta name="description" content="InitKit 把 DirtyInit 官网、APK 工具链与 ARM64 payload 生成器融合为一个个人控制台：Apple 风格界面、一键开启 ADB 5555、init shell 命令生成、硬件调优与本地 API 桥。">
+<meta name="theme-color" content="#f5f5f7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230071e3'/%3E%3Cpath d='M20 21h14c7 0 11 4 11 11s-4 11-11 11H20V21zm8 6v10h6c3 0 5-2 5-5s-2-5-5-5h-6z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="ambient" aria-hidden="true"><span class="a1"></span><span class="a2"></span><span class="a3"></span></div>
+
+<!-- ===================== NAV ===================== -->
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#top" aria-label="InitKit 首页">
+      <span class="traffic" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand-name">Init<em>Kit</em></span>
+      <span class="brand-tag">Suite 1.0</span>
+    </a>
+    <nav class="nav-links" id="navLinks" aria-label="主导航">
+      <a href="#console">控制台</a>
+      <a href="#downloads">版本下载</a>
+      <a href="#chain">提权链路</a>
+      <a href="#tuning">调优台</a>
+      <a href="#toolchain">工具链</a>
+      <a href="#compat">兼容与问答</a>
+      <a href="#about">致谢</a>
+    </nav>
+    <div class="nav-actions">
+      <div class="appear-toggle" role="group" aria-label="外观">
+        <button type="button" data-appear="light" title="浅色">浅色</button>
+        <button type="button" data-appear="dark" title="深色">深色</button>
+        <button type="button" data-appear="auto" title="跟随系统" class="on">自动</button>
+      </div>
+      <a class="btn btn-primary btn-sm" href="#console">开启 ADB</a>
+      <button class="menu-btn" id="menuBtn" aria-label="打开菜单" aria-expanded="false"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ===================== HERO ===================== -->
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <p class="pill blue reveal"><span class="pulse"></span> 三仓融合 · Kirin 990 / HarmonyOS 4.2 · kernel 5.10.43</p>
+      <h1 class="reveal">把 <span class="grad-text">init 域</span><br>装进一个控制台。</h1>
+      <p class="lead reveal">
+        <strong>InitKit</strong> 把 DirtyInit 的下载站、APK 工程与 ARM64 payload 工具链整合为一个属于你自己的工具：
+        更精致的 Apple 风格界面、一键开启 ADB 5555 引导、命令实时生成、硬件调优面板与本地 API 桥接。
+      </p>
+      <div class="hero-cta reveal">
+        <a class="btn btn-primary" href="#console">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+          一键开启 ADB 5555
+        </a>
+        <a class="btn btn-secondary" href="#chain">了解提权链路</a>
+      </div>
+      <ul class="hero-meta reveal">
+        <li><span>融合来源</span>3 个上游仓库</li>
+        <li><span>内置发行版</span>5 APK + 调优脚本</li>
+        <li><span>验证设备</span>HONOR V30 PRO · OXF-AN10</li>
+        <li><span>系统改动</span>0 · 重启即还原</li>
+      </ul>
+    </div>
+
+    <!-- Apple Control Center inspired showcase -->
+    <div class="cc reveal" aria-label="控制台预览">
+      <div class="cc-bar"><span>控制中心 · InitKit</span><span class="cc-live">● init relay 就绪</span></div>
+      <div class="cc-hero-tile">
+        <div class="t-label">One-Key ADB</div>
+        <div class="t-value">TCP 5555</div>
+        <div class="t-sub">service.adb.tcp.port → adbd restart</div>
+      </div>
+      <div class="cc-tiles">
+        <div class="cc-tile">
+          <div class="k">安全上下文</div>
+          <div class="v">u:r:init:s0</div>
+          <div class="s">uid=0 · PID 1 relay</div>
+        </div>
+        <div class="cc-tile">
+          <div class="k">Payload 状态</div>
+          <div class="v" id="ccPayloadState">ACTIVE</div>
+          <div class="s">单开机单模式 · 可逆</div>
+        </div>
+        <div class="cc-tile">
+          <div class="k">集成生成器</div>
+          <div class="v">12</div>
+          <div class="s">ARM64 · keystone</div>
+        </div>
+        <div class="cc-tile">
+          <div class="k">调优 Action</div>
+          <div class="v">18</div>
+          <div class="s">含 restore 一键回滚</div>
+        </div>
+      </div>
+      <div class="cc-row">
+        <button class="cc-pill" type="button" data-jump="#adbWizard"><b>⚡ 开启 ADB</b><small>一键生成脚本</small></button>
+        <button class="cc-pill" type="button" data-jump="#tuning"><b>◉ 性能调优</b><small>18 个 action</small></button>
+        <button class="cc-pill" type="button" data-jump="#downloads"><b>↓ 获取 APK</b><small>含 SHA-256</small></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="stat-strip reveal">
+      <div class="stat-item"><b>3 → 1</b><span>官网 · 工具链 · 发行产物</span></div>
+      <div class="stat-item"><b>~15s</b><span>从部署到 5555 监听</span></div>
+      <div class="stat-item"><b>0</b><span>次重启 · 不写 /system</span></div>
+      <div class="stat-item"><b>100%</b><span>上游 SHA-256 校验一致</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== CONSOLE ===================== -->
+<section id="console">
+  <div class="container">
+    <div class="section-head reveal">
+      <p class="eyebrow"><span class="dot"></span> Control Center</p>
+      <h2>一个页面，完成从部署到验证</h2>
+      <p>所有命令都根据你填写的设备参数实时生成，可直接复制或在电脑上执行。真正与设备交互的是你安装的 DirtyInit payload；本页不会在浏览器里伪造提权结果。</p>
+    </div>
+
+    <!-- ONE KEY ADB WIZARD -->
+    <div class="card card-pad reveal" id="adbWizard">
+      <div class="card-head">
+        <div>
+          <h3>⚡ 一键开启 ADB 5555</h3>
+          <p>选择发行版并填入设备信息，自动生成 <code>onekey-adb.sh</code> 参数与等价命令，并可直接下载专属脚本。</p>
+        </div>
+        <span class="pill green"><span class="pulse"></span> 推荐入口</span>
+      </div>
+
+      <div class="segmented" role="group" aria-label="选择发行版" style="margin-bottom:18px">
+        <button type="button" class="active" data-edition="combo">二合一 ADB 版</button>
+        <button type="button" data-edition="v2">v2.00 控制台版</button>
+        <button type="button" data-edition="tools3">Tools3 经典版</button>
+        <button type="button" data-edition="initkit">InitKit 构建版</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="adbIp">手机局域网 IP（可留空自动探测）</label>
+          <input class="input mono" id="adbIp" placeholder="例如 192.168.1.23" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="adbPort">ADB TCP 端口</label>
+          <input class="input mono" id="adbPort" type="number" min="1024" max="65535" value="5555">
+        </div>
+        <div class="field">
+          <label for="adbSerial">USB 设备序列号（多设备时填写）</label>
+          <input class="input mono" id="adbSerial" placeholder="留空自动识别" autocomplete="off">
+        </div>
+      </div>
+
+      <div style="margin-top:14px">
+        <div class="switch-row">
+          <div><div class="label">开启后自动 adb connect</div><div class="desc">探测 wlan0 地址并无线连接，随后验证 init relay 身份</div></div>
+          <label class="switch"><input type="checkbox" id="optConnect" checked><span class="track"></span></label>
+        </div>
+        <div class="switch-row">
+          <div><div class="label">同时安装 APK</div><div class="desc">首次使用勾选；debug 签名需先卸载原版 com.dirty.init</div></div>
+          <label class="switch"><input type="checkbox" id="optInstall"><span class="track"></span></label>
+        </div>
+        <div class="switch-row">
+          <div><div class="label">执行前先预览（--dry-run）</div><div class="desc">只打印命令不改动设备，适合先确认流程</div></div>
+          <label class="switch"><input type="checkbox" id="optDryRun"><span class="track"></span></label>
+        </div>
+      </div>
+
+      <div style="margin-top:20px" class="codebox">
+        <div class="codebox-bar">
+          <span>generated · onekey-adb.sh</span>
+          <div style="display:flex;gap:8px">
+            <button class="copy-btn" type="button" data-copy-target="adbCommand">复制命令</button>
+            <button class="copy-btn" type="button" id="downloadScriptBtn">下载脚本</button>
+          </div>
+        </div>
+        <pre id="adbCommand"></pre>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center">
+        <button class="btn btn-primary btn-sm" type="button" id="simulateDeployBtn">▶ 演示部署流水线</button>
+        <span class="pill orange">执行前：解锁屏幕 · 亮屏 · 同一次开机不混用 payload</span>
+      </div>
+    </div>
+
+    <!-- PIPELINE + TELEMETRY -->
+    <div class="grid g2" style="margin-top:18px">
+      <div class="card card-pad reveal">
+        <div class="card-head">
+          <div>
+            <h3>PAYLOAD 流水线</h3>
+            <p>从点击到 init shell 的四态流转（演示模式，不连接设备）</p>
+          </div>
+          <span class="pill blue" id="pipeBadge">idle</span>
+        </div>
+        <div class="pipe-bar"><i id="pipeProgress"></i></div>
+        <div class="pipeline" id="pipeline">
+          <div class="pipe-step active" data-s="0"><div class="n">01</div><div class="t">IDLE</div><div class="d">等待触发</div></div>
+          <div class="pipe-step" data-s="1"><div class="n">02</div><div class="t">DEPLOYING</div><div class="d">页缓存改写</div></div>
+          <div class="pipe-step" data-s="2"><div class="n">03</div><div class="t">RELAY</div><div class="d">init 通道建立</div></div>
+          <div class="pipe-step" data-s="3"><div class="n">04</div><div class="t">ACTIVE</div><div class="d">ADB 5555 就绪</div></div>
+        </div>
+        <p style="font-size:12px;color:var(--text-3);margin:14px 0 0">上游 v2.00 的四态为 <code>idle → deploying → active / error</code>，此处拆分为可视化四步便于理解。</p>
+      </div>
+
+      <div class="card card-pad reveal">
+        <div class="card-head">
+          <div>
+            <h3>设备遥测概览</h3>
+            <p>示例数值；设备本机可通过下方 API 桥读取真实状态</p>
+          </div>
+          <span class="pill">示例数据</span>
+        </div>
+        <div class="grid g2" style="gap:10px">
+          <div class="cc-tile"><div class="k">CPU 大簇</div><div class="v">2.86 GHz</div><div class="s">policy2 · A76</div></div>
+          <div class="cc-tile"><div class="k">内存 / zram</div><div class="v">4.6 GB</div><div class="s">8 GB 总内存</div></div>
+          <div class="cc-tile"><div class="k">电池温度</div><div class="v">29 °C</div><div class="s">最热热区 31 °C</div></div>
+          <div class="cc-tile"><div class="k">无线 ADB</div><div class="v" id="telAdb">:5555</div><div class="s">运行时属性</div></div>
+        </div>
+        <p style="font-size:12px;color:var(--text-3);margin:14px 0 0">v2.00 APK 内部提供 CPU / 内存 / 存储 / 网络 / 电池 / 热区约 1 秒刷新的真实遥测。</p>
+      </div>
+    </div>
+
+    <!-- LOCAL API BRIDGE -->
+    <div class="card card-pad reveal" style="margin-top:18px">
+      <div class="card-head">
+        <div>
+          <h3>本地 API 桥 · Agent / 脚本驱动</h3>
+          <p>在手机 App「Settings → API BRIDGE」打开开关并复制 Token；桥仅监听 <code>127.0.0.1</code>。在手机本地环境或已打通回环时可直接调用。</p>
+        </div>
+        <span class="pill purple">Token 校验</span>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label for="apiHost">Bridge 地址</label><input class="input mono" id="apiHost" value="http://127.0.0.1:8080"></div>
+        <div class="field" style="grid-column:span 2"><label for="apiToken">Bearer Token</label><input class="input mono" id="apiToken" placeholder="24 位随机 hex"></div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">
+        <button class="btn btn-secondary btn-sm" type="button" data-api="ping">GET /ping</button>
+        <button class="btn btn-secondary btn-sm" type="button" data-api="status">GET /status</button>
+        <button class="btn btn-secondary btn-sm" type="button" data-api="deploy">POST /deploy</button>
+        <button class="btn btn-secondary btn-sm" type="button" data-api="exec">POST /exec {cmd:id}</button>
+        <span style="font-size:12px;color:var(--text-3);align-self:center">也可执行 <code>./tools/initkit.sh api status</code></span>
+      </div>
+      <div class="codebox" style="margin-top:14px">
+        <div class="codebox-bar"><span>response</span><button class="copy-btn" type="button" data-copy-target="apiOutput">复制</button></div>
+        <pre id="apiOutput">// 填入 Token 后点击上方端点；浏览器受同源策略限制时请改用 initkit.sh api</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== DOWNLOADS ===================== -->
+<section id="downloads">
+  <div class="container">
+    <div class="section-head reveal">
+      <p class="eyebrow"><span class="dot"></span> Unified Releases</p>
+      <h2>五个版本，一次收齐</h2>
+      <p>前四个版本来自上游 <code>chenwentao123456/dirtyinit</code> 与 <code>dirtyinit-tool</code>，SHA-256 与官方发布完全一致；第五个由本仓库重新编译。点击即可下载，或运行 <code>./tools/initkit.sh verify</code> 校验。</p>
+    </div>
+
+    <div class="grid g2">
+      <!-- combo -->
+      <article class="card card-pad release-card reveal">
+        <div class="release-top">
+          <div style="display:flex;gap:14px;align-items:center">
+            <div class="release-icon orange">2in1</div>
+            <div><div class="release-name">DirtyInit 二合一 ADB 版</div><div class="release-sub">dirtyinit_adb5555_combined.apk · 245 KB</div></div>
+          </div>
+          <span class="pill orange">只想开 ADB</span>
+        </div>
+        <ul class="release-list">
+          <li>点一次按钮自动完成 ADB 5555 + relay 恢复两阶段注入</li>
+          <li>适合只想无线连接、不长期占用 relay 的场景</li>
+          <li>同一开机内安全，无需重启切换</li>
+        </ul>
+        <div class="hash-line"><span title="eeb24586a7cb0443f6d33c6436c2c5c7e6b25d4254b8000eb8906e919f326f83">eeb24586a7cb0443f6d33c6436c2c5c7e6b25d4254b8000eb8906e919f326f83</span><button class="copy-btn light" type="button" data-copy="eeb24586a7cb0443f6d33c6436c2c5c7e6b25d4254b8000eb8906e919f326f83">复制</button></div>
+        <div class="release-actions">
+          <a class="btn btn-primary btn-sm" href="downloads/dirtyinit_adb5555_combined.apk" download>下载 APK</a>
+          <a class="btn btn-secondary btn-sm" href="downloads/dirtyinit_adb5555_combined_README.txt" target="_blank" rel="noopener">原始说明</a>
+        </div>
+      </article>
+
+      <!-- v2 -->
+      <article class="card card-pad release-card reveal">
+        <div class="release-top">
+          <div style="display:flex;gap:14px;align-items:center">
+            <div class="release-icon blue">v2.0</div>
+            <div><div class="release-name">DirtyInit v2.00 控制台版</div><div class="release-sub">dirtyinit_v2.0.apk · 421 KB</div></div>
+          </div>
+          <span class="pill blue">功能最全</span>
+        </div>
+        <ul class="release-list">
+          <li>Dashboard 实时遥测 + Payload 四态流水线</li>
+          <li>Terminal 双后端（init shell / adb shell）</li>
+          <li>Settings：ADB 端口、Keep awake、本地 API 桥</li>
+        </ul>
+        <div class="hash-line"><span title="bdff7b14b3a34d9e51595b4d7c54c04a8328c46e4615a975cc32e705d6f6cc79">bdff7b14b3a34d9e51595b4d7c54c04a8328c46e4615a975cc32e705d6f6cc79</span><button class="copy-btn light" type="button" data-copy="bdff7b14b3a34d9e51595b4d7c54c04a8328c46e4615a975cc32e705d6f6cc79">复制</button></div>
+        <div class="release-actions">
+          <a class="btn btn-primary btn-sm" href="downloads/dirtyinit_v2.0.apk" download>下载 APK</a>
+          <a class="btn btn-secondary btn-sm" href="downloads/dirtyinit_v2_usage.txt" target="_blank" rel="noopener">使用说明</a>
+        </div>
+      </article>
+
+      <!-- tools3 -->
+      <article class="card card-pad release-card reveal">
+        <div class="release-top">
+          <div style="display:flex;gap:14px;align-items:center">
+            <div class="release-icon green">T3</div>
+            <div><div class="release-name">DirtyInit Tools3 经典版</div><div class="release-sub">dirtyinit_tools3.apk · 249 KB</div></div>
+          </div>
+          <span class="pill green">稳定对照</span>
+        </div>
+        <ul class="release-list">
+          <li>v1.00 单页面板：一键提权 + ADB 5555 + 一键满血</li>
+          <li>CPU 频率（min / max）实时调节、温控开关</li>
+          <li>Material 3 风格 UI 补丁构建</li>
+        </ul>
+        <div class="hash-line"><span title="4d7d2c22dac38aecaeb864374be9fbfa1e420c3365043ccc927403e0dd087808">4d7d2c22dac38aecaeb864374be9fbfa1e420c3365043ccc927403e0dd087808</span><button class="copy-btn light" type="button" data-copy="4d7d2c22dac38aecaeb864374be9fbfa1e420c3365043ccc927403e0dd087808">复制</button></div>
+        <div class="release-actions">
+          <a class="btn btn-primary btn-sm" href="downloads/dirtyinit_tools3.apk" download>下载 APK</a>
+          <a class="btn btn-secondary btn-sm" href="downloads/使用说明.txt" target="_blank" rel="noopener">中文说明</a>
+        </div>
+      </article>
+
+      <!-- original -->
+      <article class="card card-pad release-card reveal">
+        <div class="release-top">
+          <div style="display:flex;gap:14px;align-items:center">
+            <div class="release-icon gray">v1</div>
+            <div><div class="release-name">DirtyInit 原版</div><div class="release-sub">dirtyinit.apk · 273 KB</div></div>
+          </div>
+          <span class="pill">原始行为</span>
+        </div>
+        <ul class="release-list">
+          <li>最原始的 EXECUTE EXPLOIT + EXTRACT CLI</li>
+          <li>不含 ADB 5555 与硬件调优面板</li>
+          <li>适合复现问题、对照原始 relay 行为</li>
+        </ul>
+        <div class="hash-line"><span title="2a7515a60f4e63004469f4d2d6ff93b900b660c547eaeeb0369e88d5bb7d0607">2a7515a60f4e63004469f4d2d6ff93b900b660c547eaeeb0369e88d5bb7d0607</span><button class="copy-btn light" type="button" data-copy="2a7515a60f4e63004469f4d2d6ff93b900b660c547eaeeb0369e88d5bb7d0607">复制</button></div>
+        <div class="release-actions">
+          <a class="btn btn-primary btn-sm" href="downloads/dirtyinit.apk" download>下载 APK</a>
+          <a class="btn btn-secondary btn-sm" href="docs/CHECKSUMS.sha256" target="_blank" rel="noopener">全部校验值</a>
+        </div>
+      </article>
+
+      <!-- initkit custom build -->
+      <article class="card card-pad release-card reveal">
+        <div class="release-top">
+          <div style="display:flex;gap:14px;align-items:center">
+            <div class="release-icon gray">IK</div>
+            <div><div class="release-name">InitKit 自构建版</div><div class="release-sub">dirtyinit_initkit_v1.0.apk · 261 KB</div></div>
+          </div>
+          <span class="pill">本仓库构建</span>
+        </div>
+        <ul class="release-list">
+          <li>由 <code>toolchain/apk_src</code> 回编译，Material 3 单页面板</li>
+          <li>9 个 ARM64 payload 与上游 Tools3 一致</li>
+          <li>仅调试签名，用于自有设备验证</li>
+        </ul>
+        <div class="hash-line"><span title="51da39832ab2a2bc2dd3247fe85cc12e0b9313d91474bbee082532e4845720ca">51da39832ab2a2bc2dd3247fe85cc12e0b9313d91474bbee082532e4845720ca</span><button class="copy-btn light" type="button" data-copy="51da39832ab2a2bc2dd3247fe85cc12e0b9313d91474bbee082532e4845720ca">复制</button></div>
+        <div class="release-actions">
+          <a class="btn btn-primary btn-sm" href="downloads/dirtyinit_initkit_v1.0.apk" download>下载 APK</a>
+          <a class="btn btn-secondary btn-sm" href="docs/BUILD.md" target="_blank" rel="noopener">构建说明</a>
+        </div>
+      </article>
+    </div>
+
+    <div class="notice blue reveal" style="margin-top:18px">
+      <span class="ic">▤</span>
+      <div><b>附带脚本：</b><a href="downloads/dirtyinit-hw.sh" download>dirtyinit-hw.sh</a>（14 KB，14 个调优 action，SHA-256 <code>750bde6b…020e</code>）。所有 APK 使用 debug 签名，安装前请先卸载官方原版 <code>com.dirty.init</code>。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PRIVILEGE CHAIN ===================== -->
+<section id="chain">
+  <div class="container">
+    <div class="section-head reveal">
+      <p class="eyebrow"><span class="dot"></span> How It Works</p>
+      <h2>提权与 ADB 5555 的真实链路</h2>
+      <p>依据上游分析文档、payload 生成器与 <code>di_help.txt</code> 整理。整个过程不写 <code>/system</code>、不改分区、不解锁 BL，重启即完全还原。</p>
+    </div>
+
+    <div class="segmented reveal" role="group" aria-label="原理视图" style="margin-bottom:18px">
+      <button type="button" class="active" data-chain-tab="flow">完整链路</button>
+      <button type="button" data-chain-tab="adb">ADB Payload 细节</button>
+      <button type="button" data-chain-tab="safety">可逆与边界</button>
+    </div>
+
+    <div id="chain-flow" class="chain">
+      <div class="chain-item reveal"><div class="chain-num">01</div><div>
+        <div class="t">IpSecManager 路径上的页缓存写入原语</div>
+        <p>通过相关接口在目标 <code>libbase.so</code> 的只读代码页上完成一次可控的 16 字节块写，把 <code>~LogMessage</code> 的代码页偷换成一次性跳转，获得极短的代码执行窗口。上游工具 banner 标注编号为 <code>CVE-2026-43284</code>。</p>
+        <div class="chip-row"><span class="chip">libbase.so SHA-256 16db270d…18f294</span><span class="chip">_ZN7android4base10LogMessageD1Ev @ 0x14e20</span><span class="chip">__system_property_set@plt @ 0x38810</span></div>
+      </div></div>
+      <div class="chain-item reveal"><div class="chain-num">02</div><div>
+        <div class="t">init 上下文执行 ARM64 shellcode</div>
+        <p>命中后，在 <code>init</code>（PID 1, <code>u:r:init:s0</code>）中执行约 576 / 592 字节的定位无关 shellcode。payload 遵守固定 0x240 布局约定：<code>0x000..0x00F</code> 入口桩、<code>0x1F8..0x203</code> 寄存器恢复、<code>0x204..0x218</code> 由 APK 在部署时回填原始 prologue 与跳转。</p>
+        <div class="chip-row"><span class="chip">keystone-engine · ARM64</span><span class="chip">payload_576_*.bin</span><span class="chip">oneshot marker /dev/.d*</span></div>
+      </div></div>
+      <div class="chain-item reveal"><div class="chain-num">03</div><div>
+        <div class="t">向 property_service 写入 ADB 5555</div>
+        <p>init 域 fork 出的子进程连接 <code>/dev/socket/property_service</code>，发送两条属性消息：<code>service.adb.tcp.port=5555</code> 与 <code>ctl.restart=adbd</code>。adbd 重启后即在 <code>[::]:5555</code> 监听，电脑可直接 <code>adb connect</code>。</p>
+        <div class="chip-row"><span class="chip">wire(0x00020001, name, value)</span><span class="chip">AF_UNIX SOCK_STREAM</span><span class="chip">一次性 marker 防重复</span></div>
+      </div></div>
+      <div class="chain-item reveal"><div class="chain-num">04</div><div>
+        <div class="t">落地 relay 与 init shell</div>
+        <p>Relay 分支把 <code>dirtyinit</code> ELF 投放到 <code>/data/local/tmp/</code> 并打开 init 域通道。在 Termux 或电脑上执行 <code>/data/local/tmp/dirtyinit id</code> 可得到 <code>uid=0(root) context=u:r:init:s0</code>，共 159 个内建命令，支持 <code>dexec</code> 跨域执行与 <code>overlay</code>。</p>
+        <div class="chip-row"><span class="chip">u:r:init:s0</span><span class="chip">159 built-ins</span><span class="chip">dexec / overlay / raw syscall</span></div>
+      </div></div>
+    </div>
+
+    <div id="chain-adb" class="grid g2" hidden>
+      <div class="card card-pad reveal">
+        <h3>ADB payload 的两条属性消息</h3>
+        <p style="font-size:13.5px;color:var(--text-2)">来自 <code>toolchain/generators/gen_payload_props.py</code>，直接运行在 init 域，绕过普通 shell 的权限限制：</p>
+        <div class="codebox" style="margin-top:14px">
+          <div class="codebox-bar"><span>gen_payload_props.py · variants["adb"]</span><button class="copy-btn" type="button" data-copy="service.adb.tcp.port=5555
+ctl.restart=adbd">复制属性</button></div>
+          <pre><span class="c"># 一次性标记，避免同一次开机重复触发</span>
+marker = <span class="s">"/dev/.daa"</span>   <span class="c"># O_CREAT|O_EXCL</span>
+
+<span class="c"># /dev/socket/property_service 的 wire 格式</span>
+<span class="k">VARIANTS["adb"]</span> = [
+  wire(<span class="s">b"service.adb.tcp.port"</span>, <span class="s">b"5555"</span>),
+  wire(<span class="s">b"ctl.restart"</span>,         <span class="s">b"adbd"</span>),
+]</pre>
+        </div>
+      </div>
+      <div class="card card-pad reveal">
+        <h3>为什么是「二合一」？</h3>
+        <p style="font-size:13.5px;color:var(--text-2)">页缓存的改动是「写进去就一直脏着」的：同一次开机内混用不同 payload 可能读到上一次被改过的 <code>libbase.so</code> 字节，最坏情况触发 kernel panic。</p>
+        <ul class="release-list" style="margin-top:14px">
+          <li>二合一版先注入 ADB payload，再用「直接返回」版 relay payload 收尾</li>
+          <li>一次点击即可同时拿到 ADB 5555 与干净的 init relay</li>
+          <li>需要切换模式时：先重启手机，让页缓存恢复干净</li>
+        </ul>
+        <div class="notice" style="margin-top:16px"><span class="ic">⚠</span><div>5555 是运行时属性，重启即失效；每次开机后重新执行一次一键 ADB 即可。</div></div>
+      </div>
+    </div>
+
+    <div id="chain-safety" class="grid g2" hidden>
+      <div class="card card-pad reveal">
+        <h3>零持久改动</h3>
+        <ul class="release-list" style="margin-top:14px">
+          <li>不写 <code>/system</code>、不修改分区、不解锁 BL、不刷 boot</li>
+          <li>payload 与 <code>service.adb.tcp.port</code> 仅存在于内存与页缓存，重启完全还原</li>
+          <li><code>dirtyinit-hw.sh</code> 每次写入前自动备份原值，<code>restore</code> 可一键回滚</li>
+          <li>本地 API 桥默认关闭，开启后仅监听 <code>127.0.0.1</code> 且要求 Bearer Token</li>
+        </ul>
+      </div>
+      <div class="card card-pad reveal">
+        <h3>不能做什么 / 风险边界</h3>
+        <ul class="release-list" style="margin-top:14px">
+          <li>KernelSU 不可行：<code>CONFIG_MODULE_SIG_FORCE=y</code> + 华为签名私钥 + <code>MODVERSIONS=y</code>，BL 锁定且 verity 开启</li>
+          <li>页缓存操作属于不稳定原语，重复或混用 payload 可能导致内核 panic（重启可恢复）</li>
+          <li><code>beast</code> 会关闭温控，长时间满载存在发热与电池损耗风险，请随时 <code>restore</code></li>
+          <li>仅限自有已授权设备的研究、测试与调优，请勿用于任何未授权设备</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== TUNING ===================== -->
+<section id="tuning">
+  <div class="container">
+    <div class="section-head reveal">
+      <p class="eyebrow"><span class="dot"></span> Runtime Tuning</p>
+      <h2>硬件调优命令编排</h2>
+      <p>点击action拼装 <code>dirtyinit-hw.sh</code> 命令，复制后在 init / su shell 中执行；所有改动均可用 <code>restore</code> 一键还原。</p>
+    </div>
+    <div class="grid g2">
+      <div class="card card-pad reveal">
+        <div class="card-head"><div><h3>选择 Action</h3><p>与上游 <code>tools/dirtyinit-hw.sh</code> 完全一致</p></div><button class="btn btn-secondary btn-sm" type="button" id="clearTuneBtn">清空</button></div>
+        <div id="tuneActions"></div>
+      </div>
+      <div class="card card-pad reveal">
+        <div class="card-head"><div><h3>命令预览</h3><p>假设脚本已推送到 <code>/data/local/tmp/</code></p></div><span class="pill green">可逆</span></div>
+        <div class="codebox">
+          <div class="codebox-bar"><span>init shell · dirtyinit-hw.sh</span><button class="copy-btn" type="button" data-copy-target="tuneCommand">复制</button></div>
+          <pre id="tuneCommand"># 点击左侧 action 生成命令
+adb push tools/dirtyinit-hw.sh /data/local/tmp/
+adb shell /data/local/tmp/dirtyinit sh /data/local/tmp/dirtyinit-hw.sh status</pre>
+        </div>
+        <div class="notice" style="margin-top:16px"><span class="ic">↺</span><div>统一入口：<code>./tools/initkit.sh tune beast</code> 与 <code>./tools/initkit.sh restore</code>，自动完成 push + init 域执行。</div></div>
+        <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-primary btn-sm" type="button" data-copy="adb shell /data/local/tmp/dirtyinit sh /data/local/tmp/dirtyinit-hw.sh status">复制状态查询</button>
+          <button class="btn btn-danger btn-sm" type="button" data-copy="adb shell /data/local/tmp/dirtyinit sh /data/local/tmp/dirtyinit-hw.sh restore">复制一键还原</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== TOOLCHAIN ===================== -->
+<section id="toolchain">
+  <div class="container">
+    <div class="section-head reveal">
+      <p class="eyebrow"><span class="dot"></span> Integrated Toolchain</p>
+      <h2>不只是一个下载页，而是一整套工程</h2>
+      <p>把 <code>dirtyinit-tool</code> 的完整工程树与新建的统一 CLI 放在同一个仓库，方便你二次开发与重新打包。</p>
+    </div>
+    <div class="grid g2">
+      <div class="card card-pad reveal">
+        <div class="card-head"><div><h3>原创整合层</h3><p>InitKit 新增，让三个仓库真正变成一个工具</p></div><span class="pill blue">NEW</span></div>
+        <div class="tc-item"><div class="tc-ico">⚡</div><div><div class="t">tools/onekey-adb.sh</div><p>一键串联部署触发 → 等待 5555 → 探测 IP → adb connect → init relay 验证，支持 <code>--dry-run</code>。</p></div></div>
+        <div class="tc-item"><div class="tc-ico g">⌘</div><div><div class="t">tools/initkit.sh</div><p>统一命令行：<code>adb / deploy / shell / status / tune / restore / api / verify</code>。</p></div></div>
+        <div class="tc-item"><div class="tc-ico p">◈</div><div><div class="t">index.html · styles.css · app.js</div><p>Apple 设计语言控制台，零外部依赖，可直接作为 GitHub Pages 站点部署。</p></div></div>
+        <div class="tc-item"><div class="tc-ico o">✓</div><div><div class="t">docs/CHECKSUMS.sha256 · CI</div><p>全量 SHA-256 清单与自动发布 Pages / Release 的 GitHub Actions。</p></div></div>
+      </div>
+
+      <div class="card card-pad reveal">
+        <div class="card-head"><div><h3>上游工具链（完整保留）</h3><p>来自 <code>chenwentao123456/dirtyinit-tool</code></p></div><span class="pill">UPSTREAM</span></div>
+        <div class="tc-item"><div class="tc-ico">PY</div><div><div class="t">toolchain/generators/</div><p>12 个 keystone ARM64 payload 生成器与 APK 补丁脚本。</p></div></div>
+        <div class="tc-item"><div class="tc-ico g">BIN</div><div><div class="t">toolchain/payloads/ · binaries/</div><p>12 个 576/592 字节 payload 与 <code>dirtyinit</code> ELF。</p></div></div>
+        <div class="tc-item"><div class="tc-ico p">SM</div><div><div class="t">toolchain/apk_src/ · smali_patches/</div><p>apktool 反编译树与 Material 3 UI 补丁。</p></div></div>
+        <div class="tc-item"><div class="tc-ico o">SE</div><div><div class="t">toolchain/analysis/ · sepolicy/ · keystore/</div><p>逆向分析、dmesg、命令清单、sepolicy 参考与调试签名 keystore。</p></div></div>
+      </div>
+    </div>
+
+    <div class="card card-pad reveal" style="margin-top:18px">
+      <h3>重新构建流水线</h3>
+      <p style="font-size:13.5px;color:var(--text-2);margin:8px 0 14px">需要 <code>apktool</code>、<code>apksigner</code>、<code>keystone-engine</code> 与 Java 环境；详细步骤见 <code>docs/BUILD.md</code>。</p>
+      <div class="codebox">
+        <div class="codebox-bar"><span>build pipeline</span><button class="copy-btn" type="button" data-copy="apktool d dirtyinit.apk -o toolchain/apk_src
+python3 toolchain/generators/gen_payload_props.py
+python3 toolchain/generators/apply_md3.py
+python3 toolchain/generators/patch_payload_select.py
+apktool b toolchain/apk_src -o out_unsigned.apk
+apksigner sign --ks toolchain/keystore/di_debug.keystore --out initkit_custom.apk out_unsigned.apk">复制</button></div>
+        <pre><span class="c"># 1. 生成 payload（需要 keystone-engine）</span>
+python3 toolchain/generators/gen_payload.py
+python3 toolchain/generators/gen_payload_props.py
+
+<span class="c"># 2. 打 Material 3 UI 补丁并选择 payload 分支</span>
+python3 toolchain/generators/apply_md3.py
+python3 toolchain/generators/patch_payload_select.py
+
+<span class="c"># 3. 回编译并用 debug keystore 签名</span>
+apktool b toolchain/apk_src -o out_unsigned.apk
+apksigner sign --ks toolchain/keystore/di_debug.keystore --out initkit_custom.apk out_unsigned.apk</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== COMPAT & FAQ ===================== -->
+<section id="compat">
+  <div class="container">
+    <div class="section-head reveal">
+      <p class="eyebrow"><span class="dot"></span> Compatibility &amp; FAQ</p>
+      <h2>动手前先看这些</h2>
+    </div>
+    <div class="table-wrap reveal" style="margin-bottom:24px">
+      <table>
+        <thead><tr><th>项目</th><th>已验证值</th><th>状态</th></tr></thead>
+        <tbody>
+          <tr><td>设备</td><td>HONOR V30 PRO (HUAWEI OXF-AN10)</td><td><span class="yes">✔ 已验证</span></td></tr>
+          <tr><td>系统</td><td>HarmonyOS 4.2.0 / Android 12 (SDK 31)</td><td><span class="yes">✔ 已验证</span></td></tr>
+          <tr><td>内核 / SoC</td><td>5.10.43 aarch64 · Kirin 990 5G</td><td><span class="yes">✔ 已验证</span></td></tr>
+          <tr><td>CPU</td><td>2×A76@2.86G + 2×A76@2.36G + 4×A55@1.954G</td><td><span class="yes">✔ 已验证</span></td></tr>
+          <tr><td>SELinux</td><td>enforcing（仅运行时可切 permissive）</td><td><span class="yes">✔ 已验证</span></td></tr>
+          <tr><td>KernelSU</td><td>CONFIG_MODULE_SIG_FORCE=y + MODVERSIONS=y + BL 锁定 / verity</td><td><span class="no">✘ 不可用</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card card-pad reveal" id="faq">
+      <div class="faq-item open"><button class="faq-q" type="button">无需预先 root 吗？<span class="plus">+</span></button><div class="faq-a"><div>不需要。DirtyInit 本身就是提权入口，依赖本机 <code>libbase.so</code> 的页缓存写入原语，而非已有的 su。但设备屏幕必须处于解锁亮屏状态；安全锁屏下 Activity 会被系统延迟启动（<code>am start</code> 可能返回 -92）。</div></div></div>
+      <div class="faq-item"><button class="faq-q" type="button">为什么重启后 ADB 5555 就没了？<span class="plus">+</span></button><div class="faq-a"><div><code>service.adb.tcp.port</code> 是写在内存中的运行时属性，重启即丢；5555 的监听也随 adbd 重启消失。每次开机后重新跑一次 <code>./tools/initkit.sh adb</code> 即可。</div></div></div>
+      <div class="faq-item"><button class="faq-q" type="button">同一次开机为什么不能换 payload？<span class="plus">+</span></button><div class="faq-a"><div>页缓存改动写进去就一直脏着，第二次部署若读到上次被改过的 <code>libbase.so</code> 字节，relay 构造会失效，最坏触发 kernel panic。要换模式请先重启手机，让页缓存恢复干净。</div></div></div>
+      <div class="faq-item"><button class="faq-q" type="button">安装提示签名冲突怎么办？<span class="plus">+</span></button><div class="faq-a"><div>发行 APK 使用 debug 签名，与官方原版签名不同。安装前先卸载 <code>com.dirty.init</code>（会丢原 App 数据，<code>/sdcard</code> 文件不受影响），再 <code>adb install -r</code>。</div></div></div>
+      <div class="faq-item"><button class="faq-q" type="button">本地 API 桥安全吗？<span class="plus">+</span></button><div class="faq-a"><div>默认关闭。打开后只监听 <code>127.0.0.1</code>，每个请求都需要 24 位随机 hex 的 Bearer Token，可在 Settings 里 Rotate；不需要时请关掉开关。浏览器调本地回环可能受同源策略限制，此时使用 <code>./tools/initkit.sh api status</code> 更稳妥。</div></div></div>
+      <div class="faq-item"><button class="faq-q" type="button">怎么校验我下载到的文件没被篡改？<span class="plus">+</span></button><div class="faq-a"><div>把 APK 放进 <code>downloads/</code> 后运行 <code>./tools/initkit.sh verify</code>，或手动执行 <code>sha256sum -c docs/CHECKSUMS.sha256</code>；页面每张卡片也提供了可一键复制的 SHA-256。</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ABOUT ===================== -->
+<section id="about">
+  <div class="container">
+    <div class="section-head reveal">
+      <p class="eyebrow"><span class="dot"></span> Credits</p>
+      <h2>站在上游的肩上，做成自己的工具</h2>
+      <p>InitKit 是整合与界面再创作；底层页缓存提权原语、payload 工程、APK 与调优脚本均来自 OxfordP 的 DirtyInit 项目。</p>
+    </div>
+    <div class="grid g3">
+      <div class="card card-pad reveal">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+          <img src="assets/author-96.jpg" alt="OxfordP" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:1px solid var(--hairline)">
+          <div><div class="release-name">OxfordP</div><div class="release-sub">@chenwentao123456 · 上游作者</div></div>
+        </div>
+        <p style="font-size:13.5px;color:var(--text-2);margin:0">负责 Kirin 990 / HarmonyOS 4.2 上的页缓存原语适配、payload 生成、APK 打包与签名、tools3 面板与官网维护。</p>
+        <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
+          <a class="btn btn-secondary btn-sm" href="https://github.com/chenwentao123456/dirtyinit" target="_blank" rel="noopener">dirtyinit</a>
+          <a class="btn btn-secondary btn-sm" href="https://github.com/chenwentao123456/dirtyinit-tool" target="_blank" rel="noopener">dirtyinit-tool</a>
+        </div>
+      </div>
+      <div class="card card-pad reveal">
+        <h3>v2.00 Dashboard</h3>
+        <img src="assets/ui-dashboard.webp" alt="上游 v2.00 Dashboard 截图" style="width:100%;border-radius:12px;margin-top:12px;border:1px solid var(--hairline)">
+      </div>
+      <div class="card card-pad reveal">
+        <h3>v2.00 Settings</h3>
+        <img src="assets/ui-settings.webp" alt="上游 v2.00 Settings 截图" style="width:100%;border-radius:12px;margin-top:12px;border:1px solid var(--hairline)">
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="container">
+    <div class="footer-inner">
+      <div>
+        <div class="brand-name">Init<em>Kit</em> <span class="brand-tag">Suite 1.0</span></div>
+        <p style="margin:8px 0 0">融合 DirtyInit 官网 / 工具链 / 发行产物的个人控制台 · Apple 设计语言再创作</p>
+      </div>
+      <div class="footer-links">
+        <a href="#console">控制台</a>
+        <a href="#downloads">下载</a>
+        <a href="docs/PRIVILEGE-ESCALATION.md">技术文档</a>
+        <a href="docs/BUILD.md">构建说明</a>
+        <a href="docs/CHECKSUMS.sha256">校验清单</a>
+        <a href="https://github.com/chenwentao123456/dirtyinit" target="_blank" rel="noopener">上游仓库</a>
+      </div>
+    </div>
+    <div class="disclaimer">
+      <b>免责声明：</b>本项目仅供<b>自有已授权设备</b>的安全研究、测试与系统调优，请勿用于任何未授权设备。页缓存操作属于不稳定原语，重复或混用 payload 可能触发内核 panic（重启可恢复）；关闭温控进行满载测试存在发热与电池损耗风险。因使用造成的设备损坏、数据丢失或法律风险由使用者自行承担。上游版权归 OxfordP 所有，InitKit 的界面与整合脚本为独立原创。
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
