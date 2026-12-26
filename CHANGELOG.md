@@ -1,0 +1,39 @@
+# 更新日志 (Changelog)
+
+本项目遵循语义化版本号规范，记录 InitKit 客户端、工具链与网页控制台的重要变更。
+
+---
+
+## [v2.1.0] - 2026-12-26
+
+### 修复 (Fixed)
+- **彻底修复原 v2.0 打开即闪退问题**：
+  - 定位并修复原 `dirtyinit_v2.0.apk` 中 `classes.dex` 与 `classes2.dex` 的 Adler32 校验和及 SHA-1 损坏问题，确保 Android ART 正常加载。
+  - 修复 `WindowInsets.Type` 与 `WindowInsetsController` 在 Android 9 / 10（API 28–29）未做版本兼容判断导致的启动崩溃。
+  - 增加字体加载、系统节点读取、本地 API 端口占用等全链路异常兜底防护。
+
+### 新增 (Added)
+- **应用更名与全新图标**：应用正式更名为 **InitKit**，全新设计深空蓝青/紫霓虹电路核心风格图标，适配 Android 自适应图标（`mipmap-anydpi-v26`）及全分辨率 PNG（`mdpi` ~ `xxxhdpi`），并同步更新网页控制台 Favicon。
+- **真正合一的「工具箱」页面**：
+  - 将 `dirtyinit-hw.sh` 完整打包进 APK 资产并自动部署至 `/data/local/tmp/`，提供一键 **狂暴模式 (Beast)**、**调度加速 (Turbo)** 与 **一键全部还原 (Restore)**。
+  - 完整整合原 **Tools3 三簇 CPU 自定义锁频器**（小核 / 中核 / 大核最小与最大频率独立调节并一键下发）。
+  - 集成综合硬件体检、温控深度管理、内存与 VM 优化、触控升频响应、CPU 调度器切换（`performance` / `schedutil` / `powersave`）、SELinux 运行时查看与切换。
+  - 保留底层模块直写（关闭温控 / 恢复温控 / 全核满频）与一键提取 CLI / 脚本功能。
+- **本地 API 桥新增 `/hw` 接口**：支持通过本地 HTTP API 直接触发 `dirtyinit-hw.sh` 调优动作，并在设置页提供一键复制 `curl` 测试命令。
+- **防误触安全保护**：新增「切换模块前二次确认」开关，避免同次开机混用不同模块引发系统异常。
+- **原生 Android SDK 构建脚本**：新增 `tools/build-v2-apk.sh`，支持零 `apktool` 依赖编译打包，并自动执行 `zipalign -p 4`、`apksigner verify` 与全部 DEX `dexdump` 完整性校验。
+
+### 优化 (Changed)
+- **100% 简体中文化**：控制台、工具箱、终端、设置、状态提示、弹窗与日志提示全部重构为地道简体中文。
+- **全新四页 Bento 现代界面**：重构为「控制台 / 工具箱 / 终端 / 设置」四页布局与悬浮底部导航栏，支持 **深色 / 浅色主题** 一键即时切换。
+- **终端体验升级**：新增中文快捷命令胶囊栏、历史命令回溯（`↑`）、一键复制/清屏与可调字号。
+- **发行物同步**：发布 `downloads/InitKit_v2.1.apk`，并同步覆盖修复 `downloads/dirtyinit_v2.0.apk`，更新 `index.html`、`README.md` 与 `docs/CHECKSUMS.sha256`。
+
+---
+
+## [v1.0.0] - 初始基线
+
+- 融合上游 `dirtyinit` 站点源码、发行物 APK、`dirtyinit-tool` 工具链与 `dirtyinit-hw.sh` 调优脚本。
+- 新增 Apple 风格网页交互控制台（`index.html` / `styles.css` / `app.js`）。
+- 新增桌面端一键无线 ADB 5555 脚本（`tools/onekey-adb.sh`）与统一 CLI（`tools/initkit.sh`）。
+- 新增 `tools/build-apk.sh` 回编译脚本与 `dirtyinit_initkit_v1.0.apk`。

@@ -7,7 +7,7 @@
 <title>InitKit — DirtyInit 融合控制台</title>
 <meta name="description" content="InitKit 把 DirtyInit 官网、APK 工具链与 ARM64 payload 生成器融合为一个个人控制台：Apple 风格界面、一键开启 ADB 5555、init shell 命令生成、硬件调优与本地 API 桥。">
 <meta name="theme-color" content="#f5f5f7">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230071e3'/%3E%3Cpath d='M20 21h14c7 0 11 4 11 11s-4 11-11 11H20V21zm8 6v10h6c3 0 5-2 5-5s-2-5-5-5h-6z' fill='white'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="assets/initkit-icon.png">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -288,23 +288,23 @@
         </div>
       </article>
 
-      <!-- v2 -->
+      <!-- v2.1 -->
       <article class="card card-pad release-card reveal">
         <div class="release-top">
           <div style="display:flex;gap:14px;align-items:center">
-            <div class="release-icon blue">v2.0</div>
-            <div><div class="release-name">DirtyInit v2.00 控制台版</div><div class="release-sub">dirtyinit_v2.0.apk · 421 KB</div></div>
+            <img src="assets/initkit-icon.png" alt="InitKit" style="width:44px;height:44px;border-radius:12px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,.18)">
+            <div><div class="release-name">InitKit v2.1 中文融合版</div><div class="release-sub">InitKit_v2.1.apk · 680 KB · 已修复 2.0 闪退</div></div>
           </div>
-          <span class="pill blue">功能最全</span>
+          <span class="pill blue">最新推荐</span>
         </div>
         <ul class="release-list">
-          <li>Dashboard 实时遥测 + Payload 四态流水线</li>
-          <li>Terminal 双后端（init shell / adb shell）</li>
-          <li>Settings：ADB 端口、Keep awake、本地 API 桥</li>
+          <li>修复原 v2.0 DEX 校验损坏与 Android 9/10 Insets 闪退，全新 InitKit 图标</li>
+          <li>四页全中文界面：控制台 · 硬件工具箱（集成 dirtyinit-hw.sh + 三簇锁频）· 终端 · 设置</li>
+          <li>支持深色/浅色主题、一键提取 CLI 与脚本、本地 API 桥（含 /hw 接口）</li>
         </ul>
-        <div class="hash-line"><span title="bdff7b14b3a34d9e51595b4d7c54c04a8328c46e4615a975cc32e705d6f6cc79">bdff7b14b3a34d9e51595b4d7c54c04a8328c46e4615a975cc32e705d6f6cc79</span><button class="copy-btn light" type="button" data-copy="bdff7b14b3a34d9e51595b4d7c54c04a8328c46e4615a975cc32e705d6f6cc79">复制</button></div>
+        <div class="hash-line"><span title="fb4cdef0ec4e0842c3c8fb1d4c2c3bc55ae5e328a2f92fbf456e44edfcfb63c3">fb4cdef0ec4e0842c3c8fb1d4c2c3bc55ae5e328a2f92fbf456e44edfcfb63c3</span><button class="copy-btn light" type="button" data-copy="fb4cdef0ec4e0842c3c8fb1d4c2c3bc55ae5e328a2f92fbf456e44edfcfb63c3">复制</button></div>
         <div class="release-actions">
-          <a class="btn btn-primary btn-sm" href="downloads/dirtyinit_v2.0.apk" download>下载 APK</a>
+          <a class="btn btn-primary btn-sm" href="downloads/InitKit_v2.1.apk" download>下载 InitKit v2.1</a>
           <a class="btn btn-secondary btn-sm" href="downloads/dirtyinit_v2_usage.txt" target="_blank" rel="noopener">使用说明</a>
         </div>
       </article>
