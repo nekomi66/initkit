@@ -21,7 +21,7 @@ FILES=(
   "downloads/dirtyinit_v2_usage.txt"
   "downloads/使用说明.txt"
 )
-IMAGES=("assets/author-96.jpg" "assets/author.jpg" "assets/ui-dashboard.webp" "assets/ui-settings.webp")
+IMAGES=()
 
 mkdir -p "$ROOT/downloads" "$ROOT/assets"
 

@@ -589,29 +589,36 @@ apksigner sign --ks toolchain/keystore/di_debug.keystore --out initkit_custom.ap
 <section id="about">
   <div class="container">
     <div class="section-head reveal">
-      <p class="eyebrow"><span class="dot"></span> Credits</p>
-      <h2>站在上游的肩上，做成自己的工具</h2>
-      <p>InitKit 是整合与界面再创作；底层页缓存提权原语、payload 工程、APK 与调优脚本均来自 OxfordP 的 DirtyInit 项目。</p>
+      <p class="eyebrow"><span class="dot"></span> InitKit v2.1</p>
+      <h2>全中文融合工具套件</h2>
+      <p>将控制台、硬件调优工具箱、三簇 CPU 锁频、内置终端与本地 API 桥整合为一体，开箱即用。</p>
     </div>
     <div class="grid g3">
       <div class="card card-pad reveal">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
-          <img src="assets/author-96.jpg" alt="OxfordP" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:1px solid var(--hairline)">
-          <div><div class="release-name">OxfordP</div><div class="release-sub">@chenwentao123456 · 上游作者</div></div>
+          <img src="assets/initkit-icon.png" alt="InitKit" style="width:48px;height:48px;border-radius:14px;object-fit:cover;border:1px solid var(--hairline)">
+          <div><div class="release-name">InitKit</div><div class="release-sub">v2.1.0 · 中文融合版</div></div>
         </div>
-        <p style="font-size:13.5px;color:var(--text-2);margin:0">负责 Kirin 990 / HarmonyOS 4.2 上的页缓存原语适配、payload 生成、APK 打包与签名、tools3 面板与官网维护。</p>
+        <p style="font-size:13.5px;color:var(--text-2);margin:0">修复原 v2.0 DEX 校验闪退，整合 dirtyinit-hw.sh 全部调优分支、Tools3 三簇锁频与双模式终端，支持深浅色主题切换。</p>
         <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
-          <a class="btn btn-secondary btn-sm" href="https://github.com/chenwentao123456/dirtyinit" target="_blank" rel="noopener">dirtyinit</a>
-          <a class="btn btn-secondary btn-sm" href="https://github.com/chenwentao123456/dirtyinit-tool" target="_blank" rel="noopener">dirtyinit-tool</a>
+          <a class="btn btn-primary btn-sm" href="downloads/InitKit_v2.1.apk" download>下载 v2.1 APK</a>
+          <a class="btn btn-secondary btn-sm" href="CHANGELOG.md" target="_blank" rel="noopener">更新日志</a>
         </div>
       </div>
       <div class="card card-pad reveal">
-        <h3>v2.00 Dashboard</h3>
-        <img src="assets/ui-dashboard.webp" alt="上游 v2.00 Dashboard 截图" style="width:100%;border-radius:12px;margin-top:12px;border:1px solid var(--hairline)">
+        <h3>四页全中文架构</h3>
+        <p style="font-size:13.5px;color:var(--text-2);margin:10px 0 0;line-height:1.7">
+          · <b>控制台</b>：状态总览、2×2 实时遥测、一键部署<br>
+          · <b>工具箱</b>：狂暴/加速/还原、三簇锁频、温控与内存优化<br>
+          · <b>终端</b>：Init Root Shell / 本机 Shell + 快捷命令<br>
+          · <b>设置</b>：深浅色主题、本地 API 桥（含 /hw 接口）
+        </p>
       </div>
       <div class="card card-pad reveal">
-        <h3>v2.00 Settings</h3>
-        <img src="assets/ui-settings.webp" alt="上游 v2.00 Settings 截图" style="width:100%;border-radius:12px;margin-top:12px;border:1px solid var(--hairline)">
+        <h3>原生 SDK 一键复现</h3>
+        <p style="font-size:13.5px;color:var(--text-2);margin:10px 0 0;line-height:1.7">
+          内置 <code>tools/build-v2-apk.sh</code>，使用标准 Android SDK <code>aapt2</code> / <code>javac</code> / <code>d8</code> / <code>zipalign</code> / <code>apksigner</code> 构建并自动校验全部 DEX 与签名。
+        </p>
       </div>
     </div>
   </div>
@@ -623,8 +630,8 @@ apksigner sign --ks toolchain/keystore/di_debug.keystore --out initkit_custom.ap
   <div class="container">
     <div class="footer-inner">
       <div>
-        <div class="brand-name">Init<em>Kit</em> <span class="brand-tag">Suite 1.0</span></div>
-        <p style="margin:8px 0 0">融合 DirtyInit 官网 / 工具链 / 发行产物的个人控制台 · Apple 设计语言再创作</p>
+        <div class="brand-name">Init<em>Kit</em> <span class="brand-tag">v2.1</span></div>
+        <p style="margin:8px 0 0">全中文 Android 一体化系统调试、硬件调优与本地终端控制台</p>
       </div>
       <div class="footer-links">
         <a href="#console">控制台</a>
