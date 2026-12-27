@@ -261,46 +261,25 @@
 <section id="downloads">
   <div class="container">
     <div class="section-head reveal">
-      <p class="eyebrow"><span class="dot"></span> Unified Releases</p>
-      <h2>五个版本，一次收齐</h2>
-      <p>前四个版本来自上游 <code>chenwentao123456/dirtyinit</code> 与 <code>dirtyinit-tool</code>，SHA-256 与官方发布完全一致；第五个由本仓库重新编译。点击即可下载，或运行 <code>./tools/initkit.sh verify</code> 校验。</p>
+      <p class="eyebrow"><span class="dot"></span> Official Release</p>
+      <h2>InitKit 官方发行版</h2>
+      <p>所有功能（控制台、硬件调优工具箱、三簇 CPU 锁频、双模式终端、本地 API 桥、远程公告与自动更新）已全部整合进单一安装包。</p>
     </div>
 
     <div class="grid g2">
-      <!-- combo -->
-      <article class="card card-pad release-card reveal">
-        <div class="release-top">
-          <div style="display:flex;gap:14px;align-items:center">
-            <div class="release-icon orange">2in1</div>
-            <div><div class="release-name">DirtyInit 二合一 ADB 版</div><div class="release-sub">dirtyinit_adb5555_combined.apk · 245 KB</div></div>
-          </div>
-          <span class="pill orange">只想开 ADB</span>
-        </div>
-        <ul class="release-list">
-          <li>点一次按钮自动完成 ADB 5555 + relay 恢复两阶段注入</li>
-          <li>适合只想无线连接、不长期占用 relay 的场景</li>
-          <li>同一开机内安全，无需重启切换</li>
-        </ul>
-        <div class="hash-line"><span title="eeb24586a7cb0443f6d33c6436c2c5c7e6b25d4254b8000eb8906e919f326f83">eeb24586a7cb0443f6d33c6436c2c5c7e6b25d4254b8000eb8906e919f326f83</span><button class="copy-btn light" type="button" data-copy="eeb24586a7cb0443f6d33c6436c2c5c7e6b25d4254b8000eb8906e919f326f83">复制</button></div>
-        <div class="release-actions">
-          <a class="btn btn-primary btn-sm" href="downloads/dirtyinit_adb5555_combined.apk" download>下载 APK</a>
-          <a class="btn btn-secondary btn-sm" href="downloads/dirtyinit_adb5555_combined_README.txt" target="_blank" rel="noopener">原始说明</a>
-        </div>
-      </article>
-
       <!-- v2.2 -->
       <article class="card card-pad release-card reveal">
         <div class="release-top">
           <div style="display:flex;gap:14px;align-items:center">
             <img src="assets/initkit-icon.png" alt="InitKit" style="width:44px;height:44px;border-radius:12px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,.18)">
-            <div><div class="release-name">InitKit v2.2 中文融合版</div><div class="release-sub">InitKit_v2.2.apk · 696 KB · 修复通道与工具箱 + 公告更新</div></div>
+            <div><div class="release-name">InitKit v2.2 中文融合版</div><div class="release-sub">InitKit_v2.2.apk · 696 KB</div></div>
           </div>
-          <span class="pill blue">最新推荐</span>
+          <span class="pill blue">最新正式版</span>
         </div>
         <ul class="release-list">
-          <li>修复 Init Shell FIFO 通道连接与重连机制、修复工具箱脚本回退路径</li>
+          <li>修复 Init Shell FIFO 通道连接与自动重连、修复工具箱脚本路径</li>
           <li>新增启动安全警告、仓库 <code>txt/notice.txt</code> 远程公告与 GitHub 自动检查更新</li>
-          <li>四页全中文界面（控制台 · 工具箱 · 终端 · 设置）+ 作者/上游鸣谢 + 深浅色主题</li>
+          <li>四页全中文界面（控制台 · 工具箱 · 终端 · 设置）+ 深浅色主题 + 自适应新图标</li>
         </ul>
         <div class="hash-line"><span title="59b588b4e98d961502b7dde05279e9ebfaeac09322589b7f8cd4a42dc13c4b3a">59b588b4e98d961502b7dde05279e9ebfaeac09322589b7f8cd4a42dc13c4b3a</span><button class="copy-btn light" type="button" data-copy="59b588b4e98d961502b7dde05279e9ebfaeac09322589b7f8cd4a42dc13c4b3a">复制</button></div>
         <div class="release-actions">
@@ -309,73 +288,26 @@
         </div>
       </article>
 
-      <!-- tools3 -->
+      <!-- hw script -->
       <article class="card card-pad release-card reveal">
         <div class="release-top">
           <div style="display:flex;gap:14px;align-items:center">
-            <div class="release-icon green">T3</div>
-            <div><div class="release-name">DirtyInit Tools3 经典版</div><div class="release-sub">dirtyinit_tools3.apk · 249 KB</div></div>
+            <div class="release-icon green">SH</div>
+            <div><div class="release-name">Kirin 990 硬件调优脚本</div><div class="release-sub">dirtyinit-hw.sh · 14 KB · 已内置于 APK</div></div>
           </div>
-          <span class="pill green">稳定对照</span>
+          <span class="pill green">独立脚本</span>
         </div>
         <ul class="release-list">
-          <li>v1.00 单页面板：一键提权 + ADB 5555 + 一键满血</li>
-          <li>CPU 频率（min / max）实时调节、温控开关</li>
-          <li>Material 3 风格 UI 补丁构建</li>
+          <li>支持狂暴模式 (beast)、调度加速 (cpu_turbo)、一键全部还原 (restore)</li>
+          <li>支持温控、内存 VM、触控升频、CPU 调度器与 SELinux 运行时调优</li>
+          <li>已直接集成在 InitKit「工具箱」内，也可通过 ADB / CLI 单独运行</li>
         </ul>
-        <div class="hash-line"><span title="4d7d2c22dac38aecaeb864374be9fbfa1e420c3365043ccc927403e0dd087808">4d7d2c22dac38aecaeb864374be9fbfa1e420c3365043ccc927403e0dd087808</span><button class="copy-btn light" type="button" data-copy="4d7d2c22dac38aecaeb864374be9fbfa1e420c3365043ccc927403e0dd087808">复制</button></div>
+        <div class="hash-line"><span title="750bde6bba8858f1ad48353ed0bd6982136eb1ba041258bdd61ebccf32cf020e">750bde6bba8858f1ad48353ed0bd6982136eb1ba041258bdd61ebccf32cf020e</span><button class="copy-btn light" type="button" data-copy="750bde6bba8858f1ad48353ed0bd6982136eb1ba041258bdd61ebccf32cf020e">复制</button></div>
         <div class="release-actions">
-          <a class="btn btn-primary btn-sm" href="downloads/dirtyinit_tools3.apk" download>下载 APK</a>
-          <a class="btn btn-secondary btn-sm" href="downloads/使用说明.txt" target="_blank" rel="noopener">中文说明</a>
+          <a class="btn btn-primary btn-sm" href="downloads/dirtyinit-hw.sh" download>下载脚本</a>
+          <a class="btn btn-secondary btn-sm" href="docs/CHECKSUMS.sha256" target="_blank" rel="noopener">SHA-256 校验</a>
         </div>
       </article>
-
-      <!-- original -->
-      <article class="card card-pad release-card reveal">
-        <div class="release-top">
-          <div style="display:flex;gap:14px;align-items:center">
-            <div class="release-icon gray">v1</div>
-            <div><div class="release-name">DirtyInit 原版</div><div class="release-sub">dirtyinit.apk · 273 KB</div></div>
-          </div>
-          <span class="pill">原始行为</span>
-        </div>
-        <ul class="release-list">
-          <li>最原始的 EXECUTE EXPLOIT + EXTRACT CLI</li>
-          <li>不含 ADB 5555 与硬件调优面板</li>
-          <li>适合复现问题、对照原始 relay 行为</li>
-        </ul>
-        <div class="hash-line"><span title="2a7515a60f4e63004469f4d2d6ff93b900b660c547eaeeb0369e88d5bb7d0607">2a7515a60f4e63004469f4d2d6ff93b900b660c547eaeeb0369e88d5bb7d0607</span><button class="copy-btn light" type="button" data-copy="2a7515a60f4e63004469f4d2d6ff93b900b660c547eaeeb0369e88d5bb7d0607">复制</button></div>
-        <div class="release-actions">
-          <a class="btn btn-primary btn-sm" href="downloads/dirtyinit.apk" download>下载 APK</a>
-          <a class="btn btn-secondary btn-sm" href="docs/CHECKSUMS.sha256" target="_blank" rel="noopener">全部校验值</a>
-        </div>
-      </article>
-
-      <!-- initkit custom build -->
-      <article class="card card-pad release-card reveal">
-        <div class="release-top">
-          <div style="display:flex;gap:14px;align-items:center">
-            <div class="release-icon gray">IK</div>
-            <div><div class="release-name">InitKit 自构建版</div><div class="release-sub">dirtyinit_initkit_v1.0.apk · 261 KB</div></div>
-          </div>
-          <span class="pill">本仓库构建</span>
-        </div>
-        <ul class="release-list">
-          <li>由 <code>toolchain/apk_src</code> 回编译，Material 3 单页面板</li>
-          <li>9 个 ARM64 payload 与上游 Tools3 一致</li>
-          <li>仅调试签名，用于自有设备验证</li>
-        </ul>
-        <div class="hash-line"><span title="51da39832ab2a2bc2dd3247fe85cc12e0b9313d91474bbee082532e4845720ca">51da39832ab2a2bc2dd3247fe85cc12e0b9313d91474bbee082532e4845720ca</span><button class="copy-btn light" type="button" data-copy="51da39832ab2a2bc2dd3247fe85cc12e0b9313d91474bbee082532e4845720ca">复制</button></div>
-        <div class="release-actions">
-          <a class="btn btn-primary btn-sm" href="downloads/dirtyinit_initkit_v1.0.apk" download>下载 APK</a>
-          <a class="btn btn-secondary btn-sm" href="docs/BUILD.md" target="_blank" rel="noopener">构建说明</a>
-        </div>
-      </article>
-    </div>
-
-    <div class="notice blue reveal" style="margin-top:18px">
-      <span class="ic">▤</span>
-      <div><b>附带脚本：</b><a href="downloads/dirtyinit-hw.sh" download>dirtyinit-hw.sh</a>（14 KB，14 个调优 action，SHA-256 <code>750bde6b…020e</code>）。所有 APK 使用 debug 签名，安装前请先卸载官方原版 <code>com.dirty.init</code>。</div>
     </div>
   </div>
 </section>

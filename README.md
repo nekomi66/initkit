@@ -96,13 +96,8 @@ adb install -r downloads/InitKit_v2.1.apk
 
 | 文件 | 说明 | SHA-256（前 16 位） |
 |---|---|---|
-| [`InitKit_v2.1.apk`](downloads/InitKit_v2.1.apk) | **最新推荐**：全中文四页融合版（修复 2.0 闪退 + 工具箱 + 三簇锁频 + 终端 + API 桥 + 新图标） | `fb4cdef0ec4e0842` |
-| [`dirtyinit_v2.0.apk`](downloads/dirtyinit_v2.0.apk) | 兼容旧链接，已同步替换为 InitKit v2.1 修复版 | `fb4cdef0ec4e0842` |
-| [`dirtyinit_adb5555_combined.apk`](downloads/dirtyinit_adb5555_combined.apk) | 历史版本：二合一 ADB 5555 + Relay | `eeb24586a7cb0443` |
-| [`dirtyinit_tools3.apk`](downloads/dirtyinit_tools3.apk) | 历史版本：经典单页面板（提权 + ADB + CPU/温控） | `4d7d2c22dac38aec` |
-| [`dirtyinit_initkit_v1.0.apk`](downloads/dirtyinit_initkit_v1.0.apk) | 历史版本：v1.0 apktool 重建版 | `51da39832ab2a2bc` |
-| [`dirtyinit.apk`](downloads/dirtyinit.apk) | 上游原版：基础部署 + CLI 提取 | `2a7515a60f4e6300` |
-| [`dirtyinit-hw.sh`](downloads/dirtyinit-hw.sh) | Kirin 990 硬件调优独立脚本（已内置于 v2.1 APK） | `750bde6bba8858f1` |
+| [`InitKit_v2.2.apk`](downloads/InitKit_v2.2.apk) | **最新正式版**：全中文四页融合版（修复通道与工具箱 + 远程公告 + 自动更新 + 新图标） | `59b588b4e98d9615` |
+| [`dirtyinit-hw.sh`](downloads/dirtyinit-hw.sh) | Kirin 990 硬件调优独立脚本（已内置于 v2.2 APK） | `750bde6bba8858f1` |
 
 完整哈希校验值见 [`docs/CHECKSUMS.sha256`](docs/CHECKSUMS.sha256)。
 
