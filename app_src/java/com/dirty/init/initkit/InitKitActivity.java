@@ -26,7 +26,8 @@ import org.json.JSONObject;
 import java.io.File;
 
 public final class InitKitActivity extends Activity {
-    public static final String APP_VERSION = "2.2.0";
+    public static final String APP_VERSION = "2.2.1";
+    public static final String APP_BUILD = "20261227";
 
     private final Handler main = new Handler(Looper.getMainLooper());
 
@@ -64,7 +65,8 @@ public final class InitKitActivity extends Activity {
         }
     };
 
-    // Continuous 2s poller matching upstream v2.0 behavior until /dev/di_in + /dev/di_out appear and respond
+    // v2.2.1: 轮询不再 2 分钟后放弃，且每轮都会重新握手（旧版 startIfNeeded() 在第一次之后就是空操作，
+    // 探针一旦超时就永远 initReady=false，界面停在“已激活”但通道永远不通）。
     private final Runnable channelRetry = new Runnable() {
         @Override
         public void run() {
@@ -73,21 +75,24 @@ public final class InitKitActivity extends Activity {
                 waitingForChannel = false;
                 return;
             }
-            if (InitShellClient.channelFilesExist()) {
-                shellClient.startIfNeeded();
-                if (dashboardPage != null) {
-                    dashboardPage.updatePayloadState("active", 100, "检测到通道文件，正在握手验证...");
-                }
-            }
             channelRetryCount++;
-            if (channelRetryCount <= 60) { // retry up to 2 minutes
-                main.postDelayed(this, 2000);
+            if (InitShellClient.channelFilesExist()) {
+                shellClient.ensureReady();   // 幂等 + 内部节流，会重新发 echo __DI_READY__ 探针
+                if (dashboardPage != null) {
+                    dashboardPage.updatePayloadState("armed", 100,
+                            "已检测到通道文件，正在握手验证…（第 " + channelRetryCount + " 次探测）");
+                }
             } else {
-                waitingForChannel = false;
-                if (dashboardPage != null && !shellClient.isInitReady()) {
-                    dashboardPage.appendLog("[提示] 通道等待超时：请锁屏亮屏触发 init 日志，或重启手机后先激活 Init 通道（避免与 ADB 5555 同次开机混用）。");
+                if (channelRetryCount == 10 && dashboardPage != null) {   // 约 20 秒
+                    dashboardPage.appendLog("[提示] 部署已约 20 秒，仍未看到 /dev/di_in 与 /dev/di_out。\n"
+                            + "  · 请锁屏亮屏 / 开关飞行模式，让 init 打一条日志来触发 payload；\n"
+                            + "  · payload_chan 运行时会先写 0 到 /sys/fs/selinux/enforce；若内核/策略锁定 setenforce，\n"
+                            + "    它会直接返回而不建通道 —— 可在终端里 getenforce 看是否仍为 Enforcing。");
                 }
             }
+            // 前 60 秒 2 秒一轮，之后 5 秒一轮，直到通道就绪（不再超时放弃）
+            long delay = channelRetryCount <= 30 ? 2000L : 5000L;
+            main.postDelayed(this, delay);
         }
     };
 
@@ -208,15 +213,27 @@ public final class InitKitActivity extends Activity {
 
     private void showStartupWarningDialog() {
         if (isFinishing() || isDestroyed()) return;
+        // v2.2.1：支持「不再提示」——直接进入后续流程（远程公告 → 检查更新）
+        if (!config.isStartupTipEnabled()) {
+            fetchAndShowNotice(false, () -> checkGithubUpdate(false));
+            return;
+        }
         new AlertDialog.Builder(this)
-                .setTitle("使用前安全警告")
+                .setTitle("使用前提示")
                 .setMessage("欢迎使用 InitKit v" + APP_VERSION + "。\n\n"
                         + "1. 本软件仅供【自有已授权设备】的本地研究、调试与性能调优使用，请勿用于未授权设备。\n"
                         + "2. 同一次开机建议只部署一种底层模块；混用不同模块可能引起内核异常重启。\n"
                         + "3. 关闭温控或长期满频运行会带来发热与电池损耗风险，请自行评估并承担使用风险。\n"
-                        + "4. 所有调优改动均为运行时生效，重启设备后自动还原。")
+                        + "4. 所有调优改动均为运行时生效，重启设备后自动还原。\n\n"
+                        + "点「不再提示」后，下次启动将直接进入主界面（可在 设置 → 安全与关于 → 启动时显示使用提示 重新打开）。")
                 .setCancelable(false)
                 .setPositiveButton("我已知晓并继续", (d, w) -> {
+                    fetchAndShowNotice(false, () -> checkGithubUpdate(false));
+                })
+                .setNeutralButton("不再提示", (d, w) -> {
+                    config.setStartupTipEnabled(false);
+                    Toast.makeText(InitKitActivity.this, "已关闭启动提示，可在 设置 → 安全与关于 重新开启",
+                            Toast.LENGTH_SHORT).show();
                     fetchAndShowNotice(false, () -> checkGithubUpdate(false));
                 })
                 .setNegativeButton("退出应用", (d, w) -> finish())
@@ -230,6 +247,12 @@ public final class InitKitActivity extends Activity {
         RemoteService.fetchNoticeAsync((notice, error) -> main.post(() -> {
             if (isFinishing() || isDestroyed()) return;
             if (notice != null && notice.enabled) {
+                final String noticeId = notice.id == null ? "" : notice.id.trim();
+                // 非手动查看时，已被「不再提示」屏蔽的同一条公告（同 id）直接跳过
+                if (!manual && !noticeId.isEmpty() && noticeId.equals(config.getDismissedNoticeId())) {
+                    if (onDone != null) onDone.run();
+                    return;
+                }
                 String title = notice.title;
                 if (notice.date != null && !notice.date.isEmpty()) {
                     title = title + " (" + notice.date + ")";
@@ -238,6 +261,14 @@ public final class InitKitActivity extends Activity {
                         .setTitle(title)
                         .setMessage(notice.body)
                         .setPositiveButton("我知道了", (d, w) -> {
+                            if (onDone != null) onDone.run();
+                        })
+                        .setNeutralButton("不再提示", (d, w) -> {
+                            if (!noticeId.isEmpty()) {
+                                config.setDismissedNoticeId(noticeId);
+                            }
+                            Toast.makeText(InitKitActivity.this,
+                                    "已不再提示本条公告（公告更新后会重新提示）", Toast.LENGTH_SHORT).show();
                             if (onDone != null) onDone.run();
                         });
                 b.setOnCancelListener(d -> {
@@ -570,9 +601,12 @@ public final class InitKitActivity extends Activity {
                 currentPayloadState = state;
                 currentPayloadProgress = progress;
                 currentPayloadDetail = translateStateDetail(state, detail, label);
+                // 通道 payload 只是“装好了”，此时握手还没做，不能显示成绿色“已激活”
+                final String uiState = ("active".equals(state) && "payload_chan.bin".equals(assetName))
+                        ? "armed" : state;
                 main.post(() -> {
                     if (dashboardPage != null) {
-                        dashboardPage.updatePayloadState(state, progress, currentPayloadDetail);
+                        dashboardPage.updatePayloadState(uiState, progress, currentPayloadDetail);
                     }
                     if ("active".equals(state)) {
                         if ("payload_chan.bin".equals(assetName)) {

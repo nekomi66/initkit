@@ -32,6 +32,24 @@ public final class Config {
         sp.edit().putBoolean("keep_awake", v).apply();
     }
 
+    /** 启动时是否显示「使用前提示」弹窗（v2.2.1：弹窗里可点「不再提示」永久关闭） */
+    public boolean isStartupTipEnabled() {
+        return sp.getBoolean("startup_tip", true);
+    }
+
+    public void setStartupTipEnabled(boolean v) {
+        sp.edit().putBoolean("startup_tip", v).apply();
+    }
+
+    /** 已被「不再提示」屏蔽的公告 id（公告更新 id 后会重新弹出） */
+    public String getDismissedNoticeId() {
+        return sp.getString("notice_dismissed_id", "");
+    }
+
+    public void setDismissedNoticeId(String id) {
+        sp.edit().putString("notice_dismissed_id", id == null ? "" : id).apply();
+    }
+
     public boolean isConfirmPayloadSwitch() {
         return sp.getBoolean("confirm_switch", true);
     }

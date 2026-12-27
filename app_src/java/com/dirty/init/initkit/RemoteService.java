@@ -13,6 +13,9 @@ public final class RemoteService {
     public static final String REPO_OWNER = "nekomi66";
     public static final String REPO_NAME = "initkit";
     public static final String REPO_URL = "https://github.com/nekomi66/initkit";
+    public static final String RELEASES_URL = REPO_URL + "/releases";
+    public static final String CHANGELOG_URL = REPO_URL + "/blob/main/CHANGELOG.md";
+    public static final String ISSUES_URL = REPO_URL + "/issues";
     public static final String UPSTREAM_URL = "https://github.com/chenwentao123456/dirtyinit";
     public static final String UPSTREAM_TOOL_URL = "https://github.com/chenwentao123456/dirtyinit-tool";
 
@@ -172,7 +175,7 @@ public final class RemoteService {
         conn.setConnectTimeout(timeoutMs);
         conn.setReadTimeout(timeoutMs);
         conn.setRequestMethod("GET");
-        conn.setRequestProperty("User-Agent", "InitKit-Android/2.2.0");
+        conn.setRequestProperty("User-Agent", "InitKit-Android/2.2.1");
         conn.setRequestProperty("Accept", "application/vnd.github+json, text/plain, */*");
         int code = conn.getResponseCode();
         if (code < 200 || code >= 300) {

@@ -349,6 +349,13 @@ public final class DashboardPage extends ScrollView {
             stateBadge.setBackground(UiKit.roundRect(t.amberSoft, 0, 0, t.dp(999)));
             progressBar.setVisibility(VISIBLE);
             progressBar.setProgress(Math.max(0, Math.min(100, progress)));
+        } else if ("armed".equals(state)) {
+            // 通道 payload 已写入 page cache，但 init 还没触发/握手还没完成 —— 不能显示“已激活”
+            stateBadge.setText("已部署 · 待触发");
+            stateBadge.setTextColor(t.amber);
+            stateBadge.setBackground(UiKit.roundRect(t.amberSoft, 0, 0, t.dp(999)));
+            progressBar.setVisibility(VISIBLE);
+            progressBar.setProgress(Math.max(0, Math.min(100, progress)));
         } else if ("active".equals(state)) {
             stateBadge.setText("已激活");
             stateBadge.setTextColor(t.green);

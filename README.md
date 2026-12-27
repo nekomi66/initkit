@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="downloads/InitKit_v2.2.apk"><strong>下载 InitKit v2.2.0 APK</strong></a> ·
+  <a href="downloads/InitKit_v2.2.1.apk"><strong>下载 InitKit v2.2.1 APK</strong></a> ·
   <a href="CHANGELOG.md">更新日志</a> ·
   <a href="txt/notice.txt">远程公告</a> ·
   <a href="docs/BUILD.md">构建说明</a> ·
@@ -96,8 +96,8 @@ adb install -r downloads/InitKit_v2.1.apk
 
 | 文件 | 说明 | SHA-256（前 16 位） |
 |---|---|---|
-| [`InitKit_v2.2.apk`](downloads/InitKit_v2.2.apk) | **最新正式版**：全中文四页融合版（修复通道与工具箱 + 远程公告 + 自动更新 + 新图标） | `59b588b4e98d9615` |
-| [`dirtyinit-hw.sh`](downloads/dirtyinit-hw.sh) | Kirin 990 硬件调优独立脚本（已内置于 v2.2 APK） | `750bde6bba8858f1` |
+| [`InitKit_v2.2.1.apk`](downloads/InitKit_v2.2.1.apk) | **最新正式版**：全中文四页融合版（修复通道握手/阻塞/容错 + 弹窗不再提示 + 重做关于页） | `7791b74c4a0b95cf` |
+| [`dirtyinit-hw.sh`](downloads/dirtyinit-hw.sh) | Kirin 990 硬件调优独立脚本（已内置于 v2.2.1 APK） | `750bde6bba8858f1` |
 
 完整哈希校验值见 [`docs/CHECKSUMS.sha256`](docs/CHECKSUMS.sha256)。
 

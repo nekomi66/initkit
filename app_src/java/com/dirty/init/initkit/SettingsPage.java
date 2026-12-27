@@ -237,6 +237,42 @@ public final class SettingsPage extends ScrollView {
                 config.isConfirmPayloadSwitch(), (btn, checked) -> config.setConfirmPayloadSwitch(checked)));
         safeCard.addView(UiKit.divider(ctx, t));
 
+        safeCard.addView(switchRow(ctx, "启动时显示使用提示", "关闭后启动直接进入主界面（弹窗里的「不再提示」就是关它）",
+                config.isStartupTipEnabled(), (btn, checked) -> config.setStartupTipEnabled(checked)));
+        safeCard.addView(UiKit.divider(ctx, t));
+
+        LinearLayout noticeRow = new LinearLayout(ctx);
+        noticeRow.setOrientation(LinearLayout.HORIZONTAL);
+        noticeRow.setGravity(Gravity.CENTER_VERTICAL);
+        noticeRow.setPadding(0, t.dp(8), 0, t.dp(8));
+
+        LinearLayout nl = new LinearLayout(ctx);
+        nl.setOrientation(LinearLayout.VERTICAL);
+        nl.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView nt1 = new TextView(ctx);
+        nt1.setText("已屏蔽的公告");
+        nt1.setTextColor(t.textPrimary);
+        nt1.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        nt1.setTypeface(t.sansBold);
+        TextView nt2 = new TextView(ctx);
+        String dismissed = config.getDismissedNoticeId();
+        nt2.setText(dismissed.isEmpty() ? "当前没有屏蔽任何公告" : ("公告 id: " + dismissed));
+        nt2.setTextColor(t.textSecondary);
+        nt2.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        nt2.setTypeface(t.mono);
+        nl.addView(nt1);
+        nl.addView(nt2);
+
+        TextView resetNoticeBtn = UiKit.chip(ctx, t, "恢复提示", t.surfaceAlt, t.textPrimary, v -> {
+            config.setDismissedNoticeId("");
+            nt2.setText("当前没有屏蔽任何公告");
+            Toast.makeText(ctx, "已恢复所有公告提示", Toast.LENGTH_SHORT).show();
+        });
+        noticeRow.addView(nl);
+        noticeRow.addView(resetNoticeBtn);
+        safeCard.addView(noticeRow);
+        safeCard.addView(UiKit.divider(ctx, t));
+
         // Update & Notice buttons
         LinearLayout remoteBtns = new LinearLayout(ctx);
         remoteBtns.setOrientation(LinearLayout.HORIZONTAL);
@@ -261,36 +297,154 @@ public final class SettingsPage extends ScrollView {
         safeCard.addView(remoteBtns);
         safeCard.addView(UiKit.divider(ctx, t));
 
-        TextView about = new TextView(ctx);
-        about.setText("InitKit v2.2.0 (中文融合版)\n"
-                + "包名：com.dirty.init  ·  架构：arm64-v8a\n\n"
-                + "作者：Nekomi (@nekomi66)\n"
-                + "项目仓库：github.com/nekomi66/initkit\n\n"
-                + "特别鸣谢：\n"
-                + "感谢上游开源项目 OxfordP (@chenwentao123456) 的 dirtyinit 与 dirtyinit-tool 提供的底层原语、payload 工具链及调优脚本基础。\n\n"
-                + "声明：本软件仅供自有已授权设备的本地研究、测试与性能调优使用，全部修改均为运行时生效，重启自动还原。");
-        about.setTextColor(t.textSecondary);
-        about.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        about.setPadding(0, t.dp(8), 0, t.dp(8));
-        safeCard.addView(about);
+        root.addView(safeCard);
 
-        LinearLayout linkBtns = new LinearLayout(ctx);
-        linkBtns.setOrientation(LinearLayout.HORIZONTAL);
+        // 4. About —— v2.2.1 重做「关于」卡片
+        root.addView(UiKit.sectionTitle(ctx, t, "关于 InitKit"));
+        LinearLayout aboutCard = UiKit.card(ctx, t);
 
-        TextView repoBtn = UiKit.button(ctx, t, "本项目仓库", t.surfaceAlt, t.textPrimary, t.cardBorder,
+        LinearLayout aboutTop = new LinearLayout(ctx);
+        aboutTop.setOrientation(LinearLayout.HORIZONTAL);
+        aboutTop.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView aboutName = new TextView(ctx);
+        aboutName.setText("InitKit");
+        aboutName.setTextColor(t.textPrimary);
+        aboutName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        aboutName.setTypeface(t.sansBold);
+        aboutName.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        aboutTop.addView(aboutName);
+        aboutTop.addView(UiKit.pillBadge(ctx, t, "v" + InitKitActivity.APP_VERSION + " · 中文融合版",
+                t.accent, t.accentSoft));
+        aboutCard.addView(aboutTop);
+
+        TextView aboutSub = new TextView(ctx);
+        aboutSub.setText("一体化系统调试 · 硬件调优 · 本地终端控制台");
+        aboutSub.setTextColor(t.textSecondary);
+        aboutSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        aboutSub.setPadding(0, t.dp(4), 0, t.dp(10));
+        aboutCard.addView(aboutSub);
+
+        aboutCard.addView(infoRow(ctx, "版本", "v" + InitKitActivity.APP_VERSION + " (build " + InitKitActivity.APP_BUILD + ")"));
+        aboutCard.addView(infoRow(ctx, "包名", "com.dirty.init"));
+        aboutCard.addView(infoRow(ctx, "架构", "arm64-v8a"));
+        aboutCard.addView(infoRow(ctx, "作者", "Nekomi (@nekomi66)"));
+        aboutCard.addView(infoRow(ctx, "仓库", "github.com/nekomi66/initkit"));
+        aboutCard.addView(UiKit.divider(ctx, t));
+
+        TextView thanksTitle = new TextView(ctx);
+        thanksTitle.setText("特别鸣谢");
+        thanksTitle.setTextColor(t.textPrimary);
+        thanksTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        thanksTitle.setTypeface(t.sansBold);
+        thanksTitle.setPadding(0, t.dp(10), 0, t.dp(2));
+        aboutCard.addView(thanksTitle);
+
+        TextView thanks = new TextView(ctx);
+        thanks.setText("感谢上游开源项目 OxfordP (@chenwentao123456) 的 dirtyinit 与 dirtyinit-tool，"
+                + "提供底层原语、ARM64 payload 工具链与 Kirin 990 调优脚本基础。");
+        thanks.setTextColor(t.textSecondary);
+        thanks.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        thanks.setPadding(0, t.dp(2), 0, t.dp(10));
+        aboutCard.addView(thanks);
+
+        // 2×2 链接按钮
+        LinearLayout linkRow1 = new LinearLayout(ctx);
+        linkRow1.setOrientation(LinearLayout.HORIZONTAL);
+
+        TextView repoBtn = UiKit.button(ctx, t, "项目仓库", t.surfaceAlt, t.textPrimary, t.cardBorder,
                 v -> listener.onOpenUrl(RemoteService.REPO_URL));
         LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         l1.rightMargin = t.dp(8);
         repoBtn.setLayoutParams(l1);
 
-        TextView upBtn = UiKit.button(ctx, t, "鸣谢上游仓库", t.surfaceAlt, t.textPrimary, t.cardBorder,
-                v -> listener.onOpenUrl(RemoteService.UPSTREAM_URL));
-        upBtn.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView logBtn = UiKit.button(ctx, t, "更新日志", t.surfaceAlt, t.textPrimary, t.cardBorder,
+                v -> listener.onOpenUrl(RemoteService.CHANGELOG_URL));
+        logBtn.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        linkBtns.addView(repoBtn);
-        linkBtns.addView(upBtn);
-        safeCard.addView(linkBtns);
-        root.addView(safeCard);
+        linkRow1.addView(repoBtn);
+        linkRow1.addView(logBtn);
+        aboutCard.addView(linkRow1);
+
+        LinearLayout linkRow2 = new LinearLayout(ctx);
+        linkRow2.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams l2p = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        l2p.topMargin = t.dp(8);
+        linkRow2.setLayoutParams(l2p);
+
+        TextView upBtn = UiKit.button(ctx, t, "致谢上游", t.surfaceAlt, t.textPrimary, t.cardBorder,
+                v -> listener.onOpenUrl(RemoteService.UPSTREAM_URL));
+        LinearLayout.LayoutParams l2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        l2.rightMargin = t.dp(8);
+        upBtn.setLayoutParams(l2);
+
+        TextView upToolBtn = UiKit.button(ctx, t, "上游工具链", t.surfaceAlt, t.textPrimary, t.cardBorder,
+                v -> listener.onOpenUrl(RemoteService.UPSTREAM_TOOL_URL));
+        upToolBtn.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        linkRow2.addView(upBtn);
+        linkRow2.addView(upToolBtn);
+        aboutCard.addView(linkRow2);
+
+        LinearLayout linkRow3 = new LinearLayout(ctx);
+        linkRow3.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams l3p = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        l3p.topMargin = t.dp(8);
+        linkRow3.setLayoutParams(l3p);
+
+        TextView releaseBtn = UiKit.button(ctx, t, "Release 下载", t.accentSoft, t.accent, 0,
+                v -> listener.onOpenUrl(RemoteService.RELEASES_URL));
+        LinearLayout.LayoutParams l3 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        l3.rightMargin = t.dp(8);
+        releaseBtn.setLayoutParams(l3);
+
+        TextView copyVerBtn = UiKit.button(ctx, t, "复制版本信息", t.surfaceAlt, t.textPrimary, t.cardBorder, v -> {
+            String info = "InitKit v" + InitKitActivity.APP_VERSION
+                    + " (中文融合版, arm64-v8a, com.dirty.init)\n"
+                    + "https://github.com/nekomi66/initkit";
+            UiKit.copyToClipboard(ctx, "InitKit 版本信息", info, "已复制版本信息");
+        });
+        copyVerBtn.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        linkRow3.addView(releaseBtn);
+        linkRow3.addView(copyVerBtn);
+        aboutCard.addView(linkRow3);
+
+        TextView aboutFoot = new TextView(ctx);
+        aboutFoot.setText("本软件仅供自有已授权设备的本地研究、测试与性能调优使用；"
+                + "全部修改均为运行时生效，重启设备后自动还原。");
+        aboutFoot.setTextColor(t.textMuted);
+        aboutFoot.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        aboutFoot.setPadding(0, t.dp(10), 0, 0);
+        aboutCard.addView(aboutFoot);
+
+        root.addView(aboutCard);
+    }
+
+    private LinearLayout infoRow(Context ctx, String key, String value) {
+        LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(0, t.dp(3), 0, t.dp(3));
+
+        TextView k = new TextView(ctx);
+        k.setText(key);
+        k.setTextColor(t.textSecondary);
+        k.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        k.setMinWidth(t.dp(48));
+
+        TextView v = new TextView(ctx);
+        v.setText(value);
+        v.setTextColor(t.textPrimary);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        v.setTypeface(t.mono);
+        v.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        row.addView(k);
+        row.addView(v);
+        return row;
     }
 
     private LinearLayout switchRow(Context ctx, String title, String subtitle, boolean checked,
