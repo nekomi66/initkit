@@ -10,8 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="downloads/InitKit_v2.1.apk"><strong>下载 InitKit v2.1.0 APK</strong></a> ·
+  <a href="downloads/InitKit_v2.2.apk"><strong>下载 InitKit v2.2.0 APK</strong></a> ·
   <a href="CHANGELOG.md">更新日志</a> ·
+  <a href="txt/notice.txt">远程公告</a> ·
   <a href="docs/BUILD.md">构建说明</a> ·
   <a href="docs/CHECKSUMS.sha256">SHA-256 校验清单</a>
 </p>

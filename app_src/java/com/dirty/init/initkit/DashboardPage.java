@@ -16,6 +16,7 @@ public final class DashboardPage extends ScrollView {
         void onDeployRelay();
         void onDeployBt();
         void onOpenToolbox();
+        void onReconnectChannel();
     }
 
     private final Theme t;
@@ -79,7 +80,7 @@ public final class DashboardPage extends ScrollView {
         titleCol.addView(appTitle);
         titleCol.addView(appSub);
         header.addView(titleCol);
-        header.addView(UiKit.pillBadge(ctx, t, "v2.1 中文融合版", t.accent, t.accentSoft));
+        header.addView(UiKit.pillBadge(ctx, t, "v2.2 中文融合版", t.accent, t.accentSoft));
         root.addView(header);
 
         // Hero status card
@@ -95,8 +96,16 @@ public final class DashboardPage extends ScrollView {
         stateTitle.setTypeface(t.sansBold);
         stateTitle.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
+        TextView retryChip = UiKit.chip(ctx, t, "重连通道", t.surfaceAlt, t.accent,
+                v -> actions.onReconnectChannel());
+        LinearLayout.LayoutParams rclp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rclp.rightMargin = t.dp(6);
+        retryChip.setLayoutParams(rclp);
+
         stateBadge = UiKit.pillBadge(ctx, t, "待命", t.textSecondary, t.surfaceAlt);
         heroTop.addView(stateTitle);
+        heroTop.addView(retryChip);
         heroTop.addView(stateBadge);
         hero.addView(heroTop);
 

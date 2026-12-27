@@ -118,7 +118,7 @@ public final class LocalApiServer {
             }
 
             if ("/ping".equals(path)) {
-                sendJson(s.getOutputStream(), 200, "{\"ok\":true,\"app\":\"InitKit\",\"version\":\"2.1.0\"}");
+                sendJson(s.getOutputStream(), 200, "{\"ok\":true,\"app\":\"InitKit\",\"version\":\"2.2.0\"}");
             } else if ("/status".equals(path)) {
                 sendJson(s.getOutputStream(), 200, bridge.getStatusJson().toString());
             } else if ("POST".equals(method) && "/exec".equals(path)) {

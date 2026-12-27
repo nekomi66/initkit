@@ -2,8 +2,10 @@ package com.dirty.init.initkit;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Insets;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -24,6 +26,8 @@ import org.json.JSONObject;
 import java.io.File;
 
 public final class InitKitActivity extends Activity {
+    public static final String APP_VERSION = "2.2.0";
+
     private final Handler main = new Handler(Looper.getMainLooper());
 
     private Config config;
@@ -49,12 +53,41 @@ public final class InitKitActivity extends Activity {
     private volatile String currentPayloadDetail = "待命";
     private volatile DeviceStats lastStats = new DeviceStats();
     private volatile File extractedHwScript = null;
+    private volatile boolean waitingForChannel = false;
+    private int channelRetryCount = 0;
 
     private final Runnable statsTicker = new Runnable() {
         @Override
         public void run() {
             refreshStatsAsync();
             main.postDelayed(this, 2500);
+        }
+    };
+
+    // Continuous 2s poller matching upstream v2.0 behavior until /dev/di_in + /dev/di_out appear and respond
+    private final Runnable channelRetry = new Runnable() {
+        @Override
+        public void run() {
+            if (!waitingForChannel) return;
+            if (shellClient.isInitReady()) {
+                waitingForChannel = false;
+                return;
+            }
+            if (InitShellClient.channelFilesExist()) {
+                shellClient.startIfNeeded();
+                if (dashboardPage != null) {
+                    dashboardPage.updatePayloadState("active", 100, "检测到通道文件，正在握手验证...");
+                }
+            }
+            channelRetryCount++;
+            if (channelRetryCount <= 60) { // retry up to 2 minutes
+                main.postDelayed(this, 2000);
+            } else {
+                waitingForChannel = false;
+                if (dashboardPage != null && !shellClient.isInitReady()) {
+                    dashboardPage.appendLog("[提示] 通道等待超时：请锁屏亮屏触发 init 日志，或重启手机后先激活 Init 通道（避免与 ADB 5555 同次开机混用）。");
+                }
+            }
         }
     };
 
@@ -72,7 +105,13 @@ public final class InitKitActivity extends Activity {
         shellClient = new InitShellClient();
         shellClient.setStateListener((ready, msg) -> {
             if (terminalPage != null) terminalPage.updateChannelReady(ready);
-            if (dashboardPage != null && msg != null) dashboardPage.appendLog("[通道] " + msg);
+            if (dashboardPage != null) {
+                if (msg != null) dashboardPage.appendLog("[通道] " + msg);
+                if (ready) {
+                    waitingForChannel = false;
+                    dashboardPage.updatePayloadState("active", 100, "Init Root Shell 通道已在线就绪");
+                }
+            }
             if (ready) {
                 syncHwScriptToTmp();
             }
@@ -86,7 +125,7 @@ public final class InitKitActivity extends Activity {
                     DeviceStats s = lastStats;
                     j.put("ok", true);
                     j.put("app", "InitKit");
-                    j.put("version", "2.1.0");
+                    j.put("version", APP_VERSION);
                     j.put("device", s.deviceModel);
                     j.put("android", s.androidVersion);
                     j.put("kernel", s.kernelVersion);
@@ -147,7 +186,10 @@ public final class InitKitActivity extends Activity {
         }, "initkit-prep").start();
 
         if (InitShellClient.channelFilesExist()) {
+            waitingForChannel = true;
+            channelRetryCount = 0;
             shellClient.startIfNeeded();
+            main.postDelayed(channelRetry, 1500);
             if (dashboardPage != null) {
                 dashboardPage.updatePayloadState("active", 100, "检测到 Init 通道已存在，正在连接...");
             }
@@ -159,6 +201,98 @@ public final class InitKitActivity extends Activity {
         }
 
         main.post(statsTicker);
+
+        // Sequential startup flow: 1) Risk Warning -> 2) Remote Notice (txt/notice.txt) -> 3) GitHub Update Check
+        main.postDelayed(this::showStartupWarningDialog, 180);
+    }
+
+    private void showStartupWarningDialog() {
+        if (isFinishing() || isDestroyed()) return;
+        new AlertDialog.Builder(this)
+                .setTitle("使用前安全警告")
+                .setMessage("欢迎使用 InitKit v" + APP_VERSION + "。\n\n"
+                        + "1. 本软件仅供【自有已授权设备】的本地研究、调试与性能调优使用，请勿用于未授权设备。\n"
+                        + "2. 同一次开机建议只部署一种底层模块；混用不同模块可能引起内核异常重启。\n"
+                        + "3. 关闭温控或长期满频运行会带来发热与电池损耗风险，请自行评估并承担使用风险。\n"
+                        + "4. 所有调优改动均为运行时生效，重启设备后自动还原。")
+                .setCancelable(false)
+                .setPositiveButton("我已知晓并继续", (d, w) -> {
+                    fetchAndShowNotice(false, () -> checkGithubUpdate(false));
+                })
+                .setNegativeButton("退出应用", (d, w) -> finish())
+                .show();
+    }
+
+    private void fetchAndShowNotice(boolean manual, Runnable onDone) {
+        if (manual) {
+            Toast.makeText(this, "正在拉取仓库最新公告...", Toast.LENGTH_SHORT).show();
+        }
+        RemoteService.fetchNoticeAsync((notice, error) -> main.post(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (notice != null && notice.enabled) {
+                String title = notice.title;
+                if (notice.date != null && !notice.date.isEmpty()) {
+                    title = title + " (" + notice.date + ")";
+                }
+                AlertDialog.Builder b = new AlertDialog.Builder(this)
+                        .setTitle(title)
+                        .setMessage(notice.body)
+                        .setPositiveButton("我知道了", (d, w) -> {
+                            if (onDone != null) onDone.run();
+                        });
+                b.setOnCancelListener(d -> {
+                    if (onDone != null) onDone.run();
+                });
+                b.show();
+            } else {
+                if (manual) {
+                    String msg = (error != null) ? ("拉取公告失败：" + error) : "当前仓库暂无启用公告";
+                    Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+                }
+                if (onDone != null) onDone.run();
+            }
+        }));
+    }
+
+    private void checkGithubUpdate(boolean manual) {
+        if (manual) {
+            Toast.makeText(this, "正在检查 GitHub 最新版本...", Toast.LENGTH_SHORT).show();
+        }
+        RemoteService.checkUpdateAsync(APP_VERSION, (info, error) -> main.post(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (info == null) {
+                if (manual) {
+                    Toast.makeText(this, "检查更新失败：" + (error != null ? error : "网络异常"), Toast.LENGTH_SHORT).show();
+                }
+                return;
+            }
+            if (info.hasUpdate) {
+                String notes = info.notes.isEmpty() ? "发现新版本，建议更新以获取最新修复与功能。" : info.notes;
+                if (notes.length() > 700) {
+                    notes = notes.substring(0, 700) + "\n...";
+                }
+                AlertDialog.Builder b = new AlertDialog.Builder(this)
+                        .setTitle("发现新版本 " + info.latestVersion)
+                        .setMessage("当前版本：v" + APP_VERSION + "\n最新版本：" + info.latestVersion + "\n\n" + notes)
+                        .setPositiveButton(info.apkUrl.isEmpty() ? "前往下载" : "直接下载 APK", (d, w) -> {
+                            openExternalUrl(info.apkUrl.isEmpty() ? info.releaseUrl : info.apkUrl);
+                        })
+                        .setNeutralButton("查看 Release", (d, w) -> openExternalUrl(info.releaseUrl))
+                        .setNegativeButton("稍后再说", null);
+                b.show();
+            } else if (manual) {
+                Toast.makeText(this, "当前已是最新版本 (v" + APP_VERSION + ")", Toast.LENGTH_SHORT).show();
+            }
+        }));
+    }
+
+    private void openExternalUrl(String url) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            startActivity(i);
+        } catch (Throwable e) {
+            UiKit.copyToClipboard(this, "链接", url, "无法打开浏览器，已复制链接");
+        }
     }
 
     private void buildUi() {
@@ -198,6 +332,16 @@ public final class InitKitActivity extends Activity {
             @Override
             public void onOpenToolbox() {
                 switchTab(1);
+            }
+
+            @Override
+            public void onReconnectChannel() {
+                waitingForChannel = true;
+                channelRetryCount = 0;
+                shellClient.reconnect();
+                main.removeCallbacks(channelRetry);
+                main.postDelayed(channelRetry, 1500);
+                Toast.makeText(InitKitActivity.this, "正在重新探测并连接 Init 通道...", Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -280,6 +424,21 @@ public final class InitKitActivity extends Activity {
                     boolean ok = apiServer.start();
                     if (settingsPage != null) settingsPage.updateApiRunning(ok);
                 }
+            }
+
+            @Override
+            public void onCheckUpdate() {
+                checkGithubUpdate(true);
+            }
+
+            @Override
+            public void onViewNotice() {
+                fetchAndShowNotice(true, null);
+            }
+
+            @Override
+            public void onOpenUrl(String url) {
+                openExternalUrl(url);
             }
         });
 
@@ -417,7 +576,10 @@ public final class InitKitActivity extends Activity {
                     }
                     if ("active".equals(state)) {
                         if ("payload_chan.bin".equals(assetName)) {
-                            main.postDelayed(() -> shellClient.startIfNeeded(), 600);
+                            waitingForChannel = true;
+                            channelRetryCount = 0;
+                            main.removeCallbacks(channelRetry);
+                            main.postDelayed(channelRetry, 800);
                         }
                         refreshStatsAsync();
                     }
@@ -428,7 +590,7 @@ public final class InitKitActivity extends Activity {
 
     private String translateStateDetail(String state, String detail, String label) {
         if ("active".equals(state)) {
-            return label + " 部署完成，通道将在下一次系统日志调用时激活";
+            return label + " 部署完成，正在等待 init 触发并自动连接通道（可锁屏亮屏加速触发）";
         }
         if ("error".equals(state)) {
             return label + " 部署失败：" + (detail != null ? detail : "请查看下方日志");
@@ -486,15 +648,18 @@ public final class InitKitActivity extends Activity {
                     extractedHwScript = AssetInstaller.ensureHwScript(this);
                 }
                 String path = extractedHwScript.getAbsolutePath();
-                String cmd = "cp '" + path + "' /data/local/tmp/dirtyinit-hw.sh 2>/dev/null; "
-                        + "chmod 755 /data/local/tmp/dirtyinit-hw.sh 2>/dev/null; "
-                        + "sh /data/local/tmp/dirtyinit-hw.sh " + action;
-                int mode = (shellClient.isInitReady() || InitShellClient.channelFilesExist())
-                        ? InitShellClient.MODE_INIT
-                        : InitShellClient.MODE_LOCAL;
+                boolean useInit = shellClient.isInitReady() || InitShellClient.channelFilesExist();
+                String cmd;
+                if (useInit) {
+                    cmd = "(cp '" + path + "' /data/local/tmp/dirtyinit-hw.sh 2>/dev/null && chmod 755 /data/local/tmp/dirtyinit-hw.sh 2>/dev/null && sh /data/local/tmp/dirtyinit-hw.sh " + action + ")"
+                            + " || sh '" + path + "' " + action;
+                } else {
+                    cmd = "sh '" + path + "' " + action;
+                }
+                int mode = useInit ? InitShellClient.MODE_INIT : InitShellClient.MODE_LOCAL;
                 shellClient.run(cmd, mode, (out, ok) -> {
-                    String prefix = (mode == InitShellClient.MODE_LOCAL)
-                            ? "[本机受限模式 · 建议先激活 Init 通道以获得完整写入权限]\n"
+                    String prefix = !useInit
+                            ? "[本机受限模式 · 仅可读部分状态，完整写入请先激活 Init 通道]\n"
                             : "";
                     if (toolboxPage != null) {
                         toolboxPage.appendOutput(prefix + (out != null ? out : ""));
@@ -529,7 +694,9 @@ public final class InitKitActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        waitingForChannel = false;
         main.removeCallbacks(statsTicker);
+        main.removeCallbacks(channelRetry);
         if (apiServer != null) apiServer.stop();
         if (shellClient != null) shellClient.close();
     }

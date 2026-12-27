@@ -8,7 +8,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStreamReader;
-import java.io.OutputStream;
+import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -42,7 +42,7 @@ public final class InitShellClient {
     private volatile boolean closed = false;
     private volatile boolean initReady = false;
     private volatile Pending activePending = null;
-    private volatile OutputStream writer = null;
+    private volatile RandomAccessFile outRaf = null;
     private volatile StateListener stateListener = null;
 
     public static boolean channelFilesExist() {
@@ -71,22 +71,35 @@ public final class InitShellClient {
         writerThread.setDaemon(true);
         writerThread.start();
 
-        // Probe readiness
+        // Probe end-to-end connectivity
         run("echo __DI_READY__", MODE_INIT, (out, ok) -> {
             if (ok && out != null && out.contains("__DI_READY__")) {
                 initReady = true;
-                notifyState(true, "Init Shell 通道已就绪");
+                notifyState(true, "Init Shell 通道已连接并就绪");
             }
         });
+    }
+
+    public synchronized void reconnect() {
+        close();
+        started = false;
+        closed = false;
+        if (channelFilesExist()) {
+            startIfNeeded();
+        } else {
+            notifyState(false, "未检测到 /dev/di_in 或 /dev/di_out，请先激活通道或触发一次系统日志");
+        }
     }
 
     public void close() {
         closed = true;
         initReady = false;
+        started = false;
         try {
-            if (writer != null) writer.close();
+            if (outRaf != null) outRaf.close();
         } catch (Exception ignored) {
         }
+        outRaf = null;
     }
 
     public void run(String command, int mode, Callback cb) {
@@ -99,7 +112,11 @@ public final class InitShellClient {
             return;
         }
         if (!channelFilesExist()) {
-            deliver(cb, "[离线] Init Shell 通道未激活，请先在「控制台」点击「激活 Init Shell 通道」", false);
+            initReady = false;
+            deliver(cb, "[离线] 未检测到 /dev/di_in 通道文件。\n"
+                    + "1. 请先在「控制台」点击「激活 Init Shell 通道」；\n"
+                    + "2. 部署完成后可尝试锁屏亮屏或开关飞行模式触发 init 日志；\n"
+                    + "3. 若本次开机已先部署过 ADB 5555，请重启手机后优先激活 Init 通道。", false);
             return;
         }
         startIfNeeded();
@@ -107,19 +124,21 @@ public final class InitShellClient {
     }
 
     private void writerLoop() {
-        try {
-            OutputStream out = new FileOutputStream("/dev/di_in");
-            writer = out;
-            while (!closed) {
+        while (!closed) {
+            try {
                 Pending p = queue.poll(500, TimeUnit.MILLISECONDS);
                 if (p == null) continue;
                 activePending = p;
                 synchronized (buffer) {
                     buffer.setLength(0);
                 }
-                out.write((p.cmd + "\n").getBytes(StandardCharsets.UTF_8));
-                out.flush();
-                // Arm 12-second timeout
+
+                // Open FIFO per command to match `while read r </dev/di_in` cleanly without EPIPE
+                try (FileOutputStream out = new FileOutputStream("/dev/di_in")) {
+                    out.write((p.cmd + "\n").getBytes(StandardCharsets.UTF_8));
+                    out.flush();
+                }
+
                 final Pending snap = p;
                 main.postDelayed(() -> {
                     if (!snap.done && activePending == snap) {
@@ -131,62 +150,91 @@ public final class InitShellClient {
                             buffer.setLength(0);
                         }
                         if (partial.isEmpty()) {
-                            partial = "[超时] 等待 Init 通道响应超时（请确认通道已触发）";
+                            partial = "[超时] Init 通道 15 秒内无响应，可点击「重连通道」或检查是否重复部署了冲突模块";
                         } else {
-                            partial = partial + "\n[超时] 命令执行超过 12 秒";
+                            partial = partial + "\n[超时] 命令执行超过 15 秒";
                         }
                         deliver(snap.cb, partial, false);
                     }
-                }, 12000);
-                // Wait until current command finishes before sending next
+                }, 15000);
+
                 while (!p.done && !closed) {
-                    Thread.sleep(25);
+                    Thread.sleep(20);
                 }
-            }
-        } catch (Throwable t) {
-            initReady = false;
-            started = false;
-            notifyState(false, "通道写入异常: " + t.getMessage());
-            Pending p = activePending;
-            if (p != null && !p.done) {
-                p.done = true;
-                activePending = null;
-                deliver(p.cb, "[通道错误] " + t.getMessage(), false);
+            } catch (Throwable t) {
+                if (closed) break;
+                Pending p = activePending;
+                if (p != null && !p.done) {
+                    p.done = true;
+                    activePending = null;
+                    deliver(p.cb, "[通道写入错误] " + t.getMessage(), false);
+                }
+                try {
+                    Thread.sleep(300);
+                } catch (InterruptedException ignored) {
+                    break;
+                }
             }
         }
     }
 
     private void readerLoop() {
-        try (FileInputStream in = new FileInputStream("/dev/di_out")) {
-            byte[] buf = new byte[4096];
+        byte[] buf = new byte[4096];
+        // Prefer O_RDWR on FIFO so reader never gets spurious EOF between `sh -c` and `echo __D__`
+        try {
+            RandomAccessFile raf = new RandomAccessFile("/dev/di_out", "rw");
+            outRaf = raf;
             while (!closed) {
-                int n = in.read(buf);
-                if (n < 0) break;
+                int n = raf.read(buf);
+                if (n < 0) {
+                    Thread.sleep(50);
+                    continue;
+                }
                 if (n == 0) continue;
-                String chunk = new String(buf, 0, n, StandardCharsets.UTF_8);
-                feed(chunk);
+                feed(new String(buf, 0, n, StandardCharsets.UTF_8));
             }
-        } catch (Throwable t) {
-            initReady = false;
-            started = false;
-            notifyState(false, "通道读取异常: " + t.getMessage());
+            return;
+        } catch (Throwable ignored) {
+            // Fallback to read-only FileInputStream with automatic re-open on EOF
+        }
+
+        while (!closed) {
+            try (FileInputStream in = new FileInputStream("/dev/di_out")) {
+                while (!closed) {
+                    int n = in.read(buf);
+                    if (n < 0) break; // Writer closed FIFO; break inner loop and re-open cleanly
+                    if (n == 0) continue;
+                    feed(new String(buf, 0, n, StandardCharsets.UTF_8));
+                }
+            } catch (Throwable t) {
+                if (closed) break;
+                try {
+                    Thread.sleep(400);
+                } catch (InterruptedException ignored) {
+                    break;
+                }
+            }
         }
     }
 
     private void feed(String chunk) {
-        String completed = null;
-        synchronized (buffer) {
-            buffer.append(chunk);
-            int idx = buffer.indexOf("__D__");
-            if (idx >= 0) {
-                completed = buffer.substring(0, idx);
-                buffer.delete(0, idx + 5);
-                if (completed.endsWith("\n")) {
-                    completed = completed.substring(0, completed.length() - 1);
+        while (true) {
+            String completed = null;
+            synchronized (buffer) {
+                if (chunk != null) {
+                    buffer.append(chunk);
+                    chunk = null;
+                }
+                int idx = buffer.indexOf("__D__");
+                if (idx >= 0) {
+                    completed = buffer.substring(0, idx);
+                    buffer.delete(0, idx + 5);
+                    if (completed.endsWith("\n")) {
+                        completed = completed.substring(0, completed.length() - 1);
+                    }
                 }
             }
-        }
-        if (completed != null) {
+            if (completed == null) break;
             Pending p = activePending;
             if (p != null && !p.done) {
                 p.done = true;

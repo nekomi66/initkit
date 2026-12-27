@@ -19,6 +19,9 @@ public final class SettingsPage extends ScrollView {
         void onFontSizeChanged();
         void onApiToggle(boolean enabled);
         void onApiPortChanged(int newPort);
+        void onCheckUpdate();
+        void onViewNotice();
+        void onOpenUrl(String url);
     }
 
     private final Theme t;
@@ -234,15 +237,59 @@ public final class SettingsPage extends ScrollView {
                 config.isConfirmPayloadSwitch(), (btn, checked) -> config.setConfirmPayloadSwitch(checked)));
         safeCard.addView(UiKit.divider(ctx, t));
 
+        // Update & Notice buttons
+        LinearLayout remoteBtns = new LinearLayout(ctx);
+        remoteBtns.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rblp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rblp.topMargin = t.dp(8);
+        rblp.bottomMargin = t.dp(8);
+        remoteBtns.setLayoutParams(rblp);
+
+        TextView checkUpdBtn = UiKit.button(ctx, t, "检查 GitHub 更新", t.accentSoft, t.accent, 0,
+                v -> listener.onCheckUpdate());
+        LinearLayout.LayoutParams u1 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        u1.rightMargin = t.dp(8);
+        checkUpdBtn.setLayoutParams(u1);
+
+        TextView noticeBtn = UiKit.button(ctx, t, "查看最新公告", t.purpleSoft, t.purple, 0,
+                v -> listener.onViewNotice());
+        noticeBtn.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        remoteBtns.addView(checkUpdBtn);
+        remoteBtns.addView(noticeBtn);
+        safeCard.addView(remoteBtns);
+        safeCard.addView(UiKit.divider(ctx, t));
+
         TextView about = new TextView(ctx);
-        about.setText("InitKit v2.1.0 (中文融合版)\n"
-                + "包名：com.dirty.init  ·  架构：arm64-v8a\n"
-                + "集成功能：Init Shell 通道 + 无线 ADB 5555 + Tools3 三簇锁频器 + Kirin 990 硬件调优工具集 + 内置终端 + 本地 API 桥。\n\n"
+        about.setText("InitKit v2.2.0 (中文融合版)\n"
+                + "包名：com.dirty.init  ·  架构：arm64-v8a\n\n"
+                + "作者：Nekomi (@nekomi66)\n"
+                + "项目仓库：github.com/nekomi66/initkit\n\n"
+                + "特别鸣谢：\n"
+                + "感谢上游开源项目 OxfordP (@chenwentao123456) 的 dirtyinit 与 dirtyinit-tool 提供的底层原语、payload 工具链及调优脚本基础。\n\n"
                 + "声明：本软件仅供自有已授权设备的本地研究、测试与性能调优使用，全部修改均为运行时生效，重启自动还原。");
         about.setTextColor(t.textSecondary);
         about.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        about.setPadding(0, t.dp(8), 0, t.dp(4));
+        about.setPadding(0, t.dp(8), 0, t.dp(8));
         safeCard.addView(about);
+
+        LinearLayout linkBtns = new LinearLayout(ctx);
+        linkBtns.setOrientation(LinearLayout.HORIZONTAL);
+
+        TextView repoBtn = UiKit.button(ctx, t, "本项目仓库", t.surfaceAlt, t.textPrimary, t.cardBorder,
+                v -> listener.onOpenUrl(RemoteService.REPO_URL));
+        LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        l1.rightMargin = t.dp(8);
+        repoBtn.setLayoutParams(l1);
+
+        TextView upBtn = UiKit.button(ctx, t, "鸣谢上游仓库", t.surfaceAlt, t.textPrimary, t.cardBorder,
+                v -> listener.onOpenUrl(RemoteService.UPSTREAM_URL));
+        upBtn.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        linkBtns.addView(repoBtn);
+        linkBtns.addView(upBtn);
+        safeCard.addView(linkBtns);
         root.addView(safeCard);
     }
 
